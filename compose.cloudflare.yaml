@@ -1,0 +1,21 @@
+# Optional Cloudflare Tunnel overlay for the existing Node/Vite server.
+# Create an Access application before publishing the hostname.
+services:
+  gods-eye-view:
+    environment:
+      - GEV_ALLOWED_HOSTS=${GEV_PUBLIC_HOST:?Set GEV_PUBLIC_HOST in .env.cloudflare}
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.4.0
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in .env.cloudflare}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      - gods-eye-view

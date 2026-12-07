@@ -13,14 +13,13 @@ import { followRootClass } from '../rail/rootClass.js';
 import SceneDialog from './panels/SceneDialog.vue';
 import SceneOptions from './SceneOptions.vue';
 import SceneShotList from './SceneShotList.vue';
-import CctvPanel from './panels/CctvPanel.vue';
-import StreetLevelPanel from './panels/StreetLevelPanel.vue';
-import StreetLevelPhotoViewer from './panels/StreetLevelPhotoViewer.vue';
 import DrawControls from './panels/DrawControls.vue';
 import GeoImport from './panels/GeoImport.vue';
+import WorkflowsSection from './panels/WorkflowsSection.vue';
 import UiSelect from '../kit/UiSelect.js';
 import LayerSectionIndex from './panels/LayerSectionIndex.vue';
 import LayerFinder from './panels/LayerFinder.vue';
+import SmartLayersSwitch from './panels/SmartLayersSwitch.vue';
 import DataLibraryBrowse from './panels/DataLibraryBrowse.vue';
 
 const finder = useLayerFinderStore();
@@ -89,6 +88,7 @@ onBeforeUnmount(() => stopOpenClass?.());
   <!-- Data Layer Toggle Panel -->
   <RailPanel id="data-panel" start-collapsed class="active" :title="t('DATA LAYERS')">
     <template #actions><LayerFinder part="buttons" /></template>
+    <SmartLayersSwitch />
     <LayerFinder part="bar" />
     <div id="data-toggles" ref="toggleList" class="data-toggle-list ui-scroll"></div>
     <LayerSectionIndex />
@@ -96,18 +96,13 @@ onBeforeUnmount(() => stopOpenClass?.());
     <DataLibraryBrowse />
   </RailPanel>
 
-  <!-- Utilities: Directions (LayerPanel renders its row here), Draw, Import -->
-  <RailPanel id="utilities-panel" start-collapsed :title="t('UTILITIES')" :hint="t('Directions, drawing and your own files')" scroll>
+  <!-- TOOLS (id kept from its old name, Utilities): Directions (LayerPanel
+       renders its row here), Draw, Import, Workflows -->
+  <RailPanel id="utilities-panel" start-collapsed :title="t('TOOLS')" :hint="t('Directions, drawing, your own files and workflows')" scroll>
     <div id="utilities-toggles" class="data-toggle-list utilities-list"></div>
-    <div class="utilities-tools"><DrawControls /><GeoImport /></div>
+    <div class="utilities-tools"><DrawControls /><GeoImport /><WorkflowsSection /></div>
   </RailPanel>
 
-  <!-- CCTV Coverage Panel -->
-  <CctvPanel />
-
-  <!-- Street Level Panel (moved into #right-context-rail at runtime) -->
-  <StreetLevelPanel />
-  <StreetLevelPhotoViewer />
 
   <!-- Scene Director Panel -->
   <RailPanel id="scene-panel" start-collapsed v-class-toggle="{ running: scene?.running, 'has-shots': scene?.hasShots }" :title="t('AUTHORING')" :hint="t('Create and edit scenes')" scroll>

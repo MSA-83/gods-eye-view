@@ -265,6 +265,7 @@ test('consumer build includes only infrastructure code and resolves assets under
   // renderer bound draws once the caller has loaded
   // `./render/cesium/unbound`.
   assert.deepEqual(sources.map((id) => id.split('/').at(-1)).sort(), [
+    'analystRecordLimit.js',
     'color.js',
     'contextGeometry.js',
     'dispatcher.js',
@@ -285,6 +286,8 @@ test('consumer build includes only infrastructure code and resolves assets under
     'rhumb.js',
     'scenePick.js',
     'sensorPick.js',
+    // The sensor styles' lens and aperture, which a pick maps a click through.
+    'sensorWarp.js',
     'sphere.js',
     'styleStages.js',
     'vector.js',
