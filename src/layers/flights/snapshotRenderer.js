@@ -10,7 +10,7 @@ import {
 import { POSITION_HISTORY_LIMIT } from './recordPolicy.js';
 import { followsClock, noteGrounded, writeTimelineState } from './policy.js';
 import { newestReport, pushReport } from '../../data/aircraftMotionRegime.js';
-import { observeLiveAircraft } from './placed.js';
+import { askTrackedGround, observeLiveAircraft } from './placed.js';
 import { aircraftCategory } from '../../data/aircraftClass.js';
 import {
   historyAfterTrail,
@@ -18,6 +18,7 @@ import {
   recordsGeoid,
 } from '../../data/timelineHistory.js';
 import {
+  fixesToFloor,
   settleTimelineRecord,
   unsettleTimelineRecord,
 } from '../../data/timelineRecord.js';
@@ -59,6 +60,7 @@ export function createFlightSnapshotRenderer({
   enrichment,
   queries,
   categories = null,
+  timelineRecords = null,
 }) {
   const { refreshMilitaryRegistryIfStale, isMilitaryIcao } = militaryRegistry;
   const { warmGroundFloor, cachedGroundFloor } = groundFloor;
@@ -119,12 +121,17 @@ export function createFlightSnapshotRenderer({
 
       currentIcaos.add(icao24);
       const shownOnGround = unsettleTimelineRecord(flightState, icao24);
+      const ownFloor =
+        followsClock(flightState) &&
+        Boolean(observation.fixes) &&
+        timelineRecords?.floors(icao24) === true;
       const { prevMeta, meta, fixEpochMs } = records.receive(observation, {
         viewerLatDeg,
         viewerLonDeg,
         trackedId: flightState._trackedIcao,
         floorWarmPoints,
         followsClock: followsClock(flightState),
+        ownFloor,
       });
       const category = categories
         ? categories.categoryOf(icao24, meta)
@@ -159,6 +166,13 @@ export function createFlightSnapshotRenderer({
       // The record is the snapshot's moment; it is shown at the clock's.
       if (timelineHistory) {
         flightState._positionHistory.set(icao24, timelineHistory);
+        // Drawn close, it stands on the ground under each of its fixes.
+        if (ownFloor) {
+          timelineRecords.floor(icao24);
+          floorWarmPoints.push(
+            ...fixesToFloor(timelineHistory, flightState.now()),
+          );
+        }
         settleTimelineRecord(flightState, icao24, writeTimelineState);
       }
       const groundFlipped =
@@ -312,6 +326,10 @@ export function createFlightSnapshotRenderer({
 
       // If this is the tracked aircraft, update label text
       // (position updates automatically via dead-reckoning CallbackProperty)
+      // The ground under the tracked aircraft's new report is asked for on
+      // its own, not behind every other contact's cells in this poll's batch:
+      // until it is known, only the ground last known under it keeps it up.
+      if (isTracked) askTrackedGround(flightState, groundFloor, meta);
       if (isTracked && flightState._trackedEntity) {
         tracking._updateTrackedLabelModel(icao24);
         // Re-ask the tracked plane's lookups each poll. Answered and queued
@@ -442,6 +460,8 @@ export function createFlightSnapshotRenderer({
     // contact does not move, so lifting its stored fix in place is safe.
     motion._refloorStaleGroundedContacts(currentIcaos);
     categories?.setCounts(categoryCounts);
+    flightState._thinningDirty = true;
+    icons._applyAltitudeThinning?.(icons._displayMs(), Date.now(), null, true);
 
     return { count: flightState._icons.count, ids: acceptedSnapshotIcaos };
   };

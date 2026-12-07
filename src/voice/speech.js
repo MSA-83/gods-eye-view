@@ -1117,8 +1117,11 @@ const STEP_TITLES = Object.freeze({
   move_camera: msg('Move camera'),
   fly_route: msg('Fly route'),
   analyst_query: msg('Analyst query'),
+  spotlight_entities: msg('Spotlight matching entities'),
+  clear_spotlight: msg('Clear spotlight'),
   next_iss_pass: msg('Next ISS pass'),
   next_satellite_pass: msg('Next satellite pass'),
+  run_workflow: msg('Run a workflow'),
 });
 
 /** A short on-screen label for one tool call in the voice card's plan. */
@@ -1240,6 +1243,8 @@ export function narrationLabel(name, args = {}) {
       return 'the imagery';
     case 'osm_query':
       return spokenLabel(args.what || '', 32);
+    case 'run_workflow':
+      return displayName(args.place || '', 32);
     default:
       return '';
   }

@@ -15,6 +15,7 @@ import {
 import { drawHitOf } from './drawHit.js';
 import { MODEL_RETRY_MS } from './drawModels.js';
 import { spriteDrawOrder } from '../../data/spriteOrder.js';
+import { until } from '../../testSupport/until.mjs';
 
 // Node has no WebGL context to report line-width limits.
 Cesium.ContextLimits._minimumAliasedLineWidth = 1;
@@ -2494,6 +2495,62 @@ test('unclamped points join and leave their collection in place, and keep what h
   set.dispose();
 });
 
+test('a dot is visible in the Cesium vertex buffer after its sprite releases it', (t) => {
+  const { scene, draw } = drawOver();
+  const set = draw.points({ id: 'satellites:points' });
+  const point = {
+    id: 'payload',
+    pos: { x: 7_000_000, y: 0, z: 0 },
+    show: true,
+    pixelSize: 6,
+  };
+  const neighbour = { ...point, id: 'neighbour', pos: { ...point.pos } };
+  set.set([point, neighbour]);
+  const host = scene.added[0];
+  // Let Cesium pack its real vertices. Capture the upload instead of opening WebGL.
+  let vertexShown;
+  t.mock.method(Cesium.VertexArrayFacade.prototype, 'commit', function () {
+    const attribute = this._allBuffers
+      .flatMap((b) => b.arrayViews)
+      .find((v) => v.index === 3);
+    // compressedAttribute1.x packs show above the low byte of near translucency.
+    vertexShown = attribute.view[0] >= 256;
+  });
+  const frame = {
+    mode: Cesium.SceneMode.SCENE3D,
+    passes: { render: true },
+    commandList: [],
+    context: {
+      createPickId: () => ({ color: Cesium.Color.WHITE, destroy() {} }),
+    },
+  };
+  function step(show, alpha) {
+    point.show = show;
+    point.color = [0.8, 0.4, 1, alpha];
+    point.outlineColor = [0, 0, 0, alpha];
+    // Other moving satellites continue to crossfade in the same collection.
+    point.pos.y++;
+    neighbour.pos.y++;
+    neighbour.color = [1, 1, 1, neighbour.pos.y % 2 ? 0.4 : 0.6];
+    neighbour.outlineColor = neighbour.color;
+    set.upsert([point, neighbour]);
+    host.update(frame);
+    return vertexShown;
+  }
+  assert.equal(step(true, 1), true);
+  assert.equal(step(false, 1), false, 'tracked dot takes over');
+  step(false, 1);
+  for (let i = 0; i < 4; i++)
+    assert.equal(step(true, 0), false, 'ambient sprite takes over');
+  const fadingIn = step(true, 0.25);
+  const beyondSpriteBand = step(true, 1);
+  assert.equal(host.get(0).show, true);
+  assert.equal(host.get(0).color.alpha, 1);
+  assert.equal(beyondSpriteBand, true, 'full dot beyond the sprite band');
+  assert.equal(fadingIn, true, 'first frame fading back to the dot');
+  set.dispose();
+});
+
 test('a point moved in place sets only the members of its look that changed', () => {
   const { scene, draw } = drawOver();
   const set = draw.points({ id: 'per-frame' });
@@ -2508,11 +2565,19 @@ test('a point moved in place sets only the members of its look that changed', ()
   set.upsert([item]);
   const point = scene.added[0].get(0);
   const written = [];
-  for (const key of ['color', 'scaleByDistance', 'translucencyByDistance'])
+  for (const key of ['color', 'scaleByDistance', 'translucencyByDistance']) {
+    const original = Object.getOwnPropertyDescriptor(
+      Cesium.PointPrimitive.prototype,
+      key,
+    );
     Object.defineProperty(point, key, {
-      set: () => written.push(key),
-      get: () => undefined,
+      set(value) {
+        written.push(key);
+        original.set.call(this, value);
+      },
+      get: original.get,
     });
+  }
   item.pos.y = 10;
   item.pixelSize = 2;
   set.upsert([item]);
@@ -2668,6 +2733,8 @@ test('points show only within their display range', () => {
 test('the fire perimeters layer draws holed ground fills and draped edges over halos on a viewer of its own', async () => {
   const { createFirePerimetersLayer } =
     await import('../../layers/perimeters/index.js');
+  const { PERIMETER_EDGE, PERIMETER_HALO } =
+    await import('../../layers/perimeters/drawing.js');
   const scene = fakeScene();
   const viewer = { scene };
   const outer = [
@@ -2719,10 +2786,17 @@ test('the fire perimeters layer draws holed ground fills and draped edges over h
   const [halo, line] = of(Cesium.GroundPolylinePrimitive);
   assert.equal(line.classificationType, Cesium.ClassificationType.BOTH);
   assert.equal(line.geometryInstances.length, 2, 'the hole is outlined too');
-  assert.equal(line.geometryInstances[0].geometry.width, 3);
+  assert.equal(
+    line.geometryInstances[0].geometry.width,
+    PERIMETER_EDGE.widthPx,
+  );
   assert.equal(line.geometryInstances[0].id.id, 'fire-perimeter:a:line:0');
   assert.equal(halo.geometryInstances[0].id.id, 'fire-perimeter:a:halo:0');
-  assert.ok(halo.geometryInstances[0].geometry.width > 3);
+  assert.equal(
+    halo.geometryInstances[0].geometry.width,
+    PERIMETER_HALO.widthPx,
+  );
+  assert.ok(halo.geometryInstances[0].geometry.width > PERIMETER_EDGE.widthPx);
   layer.destroy();
   assert.equal(scene.added.length, 0);
 });
@@ -4433,15 +4507,13 @@ test('the vessels layer draws its ships as one GPU icon set that holds them on c
     const tau = set.seconds(Cesium.JulianDate.now());
     assert.equal(set.course(row, tau), 90, 'held on its heading');
     assert.equal(set.course(set.row('244000002'), tau), 200, 'or its course');
-    assert.equal(set.width(row), 32);
+    assert.equal(set.width(row), 20);
+    // Scaled by kind, not speed: an untyped vessel draws at the 'other'
+    // class scale whatever its speed, so a moored ship keeps its size.
+    assert.ok(Math.abs(set.scale(row) - 0.65) < 1e-6, 'class scale');
     assert.ok(
-      Math.abs(set.scale(row) - (0.6 + (0.78 - 0.6) * ((12 - 6) / (20 - 6)))) <
-        1e-6,
-      'scaled smoothly by speed over 6–20 kn',
-    );
-    assert.ok(
-      Math.abs(set.scale(set.row('244000002')) - 0.6) < 1e-6,
-      'clamped to 0.6 below 6 kn',
+      Math.abs(set.scale(set.row('244000002')) - 0.65) < 1e-6,
+      'speed does not change it',
     );
     assert.equal(set.flags(row) & ICON_ROTATES, ICON_ROTATES);
     assert.equal(set.flags(row) & ICON_CULL_LIFT, ICON_CULL_LIFT);
@@ -5673,9 +5745,7 @@ test('the directions layer draws its markers, flowing route and maneuver dots on
     const hostOf = (suffix) =>
       scene.added.find((host) => host.drawSetId?.endsWith(suffix));
     // The route is asked for, then drawn.
-    const deadline = Date.now() + 5000;
-    while (!(hostOf(':route')?.length > 0) && Date.now() < deadline)
-      await new Promise((resolve) => setTimeout(resolve, 5));
+    await until(() => hostOf(':route')?.length > 0);
     // A and B: dots on the ground, drawn over everything.
     const markers = hostOf(':markers');
     assert.ok(markers instanceof Cesium.BillboardCollection);
@@ -6365,6 +6435,79 @@ test('a draped line clamped as an overlay draws over the surface and hides past 
     scene.camera.positionWC = new Cesium.Cartesian3(-2e7, 0, 0);
     frame();
     assert.equal(line.show, false, 'past the horizon');
+    set.dispose();
+    assert.equal(scene.added.length, 0);
+  }));
+
+test('a dashed overlay line is solid where the surface hides it unless it asks to keep its dash', () =>
+  withImageClasses(() => {
+    const scene = fakeScene();
+    const { draw, frame } = drawOver(scene);
+    const set = draw.lines({ id: 'rings', clampTo: 'overlay' });
+    const at = (lon) => Cesium.Cartesian3.fromDegrees(lon, 0, 0);
+    const dash = {
+      kind: 'dash',
+      color: [1, 0.69, 0.125, 1],
+      length: 40,
+      pattern16: 0xff00,
+    };
+    const ring = (id, extra = {}) => ({
+      id,
+      positions: [at(0), at(0.01), at(0.02)],
+      widthPx: 1.5,
+      mode: 'draped',
+      style: dash,
+      ...extra,
+    });
+    const primitives = () => {
+      const all = [];
+      const walk = (p) => {
+        all.push(p);
+        if (typeof p?.get === 'function' && Number.isFinite(p.length))
+          for (let i = 0; i < p.length; i++) walk(p.get(i));
+      };
+      for (const host of scene.added) walk(host);
+      return all.filter(
+        (p) => p instanceof Cesium.Primitive && p.depthFailAppearance,
+      );
+    };
+    const behind = (primitive) => primitive.depthFailAppearance.material.type;
+    const inFront = (primitive) => primitive.appearance.material.type;
+    set.set([ring('default'), ring('kept', { preserveDashOnDepthFail: true })]);
+    const [plain, kept] = ['default', 'kept'].map((id) =>
+      primitives().find((p) => p.geometryInstances.id.id === id),
+    );
+    assert.ok(plain && kept, 'both draw over the surface');
+    assert.equal(inFront(plain), Cesium.Material.PolylineDashType);
+    assert.equal(
+      behind(plain),
+      Cesium.Material.ColorType,
+      'solid behind the surface by default, as every draped overlay line was',
+    );
+    assert.equal(inFront(kept), Cesium.Material.PolylineDashType);
+    assert.equal(
+      behind(kept),
+      Cesium.Material.PolylineDashType,
+      'dashed behind the surface on request',
+    );
+    // A solid line asking to keep a dash it does not have stays solid.
+    set.set([
+      {
+        ...ring('solid', { preserveDashOnDepthFail: true }),
+        style: { kind: 'solid', color: [1, 1, 1, 1] },
+      },
+    ]);
+    assert.equal(behind(primitives()[0]), Cesium.Material.ColorType);
+    // Turning the request on rebuilds the line dashed behind the surface.
+    set.set([ring('ring')]);
+    assert.equal(behind(primitives()[0]), Cesium.Material.ColorType);
+    set.upsert([ring('ring', { preserveDashOnDepthFail: true })]);
+    assert.equal(primitives().length, 1);
+    assert.equal(behind(primitives()[0]), Cesium.Material.PolylineDashType);
+    // Still hidden past the horizon, as every overlay line is.
+    scene.camera.positionWC = new Cesium.Cartesian3(-2e7, 0, 0);
+    frame();
+    assert.equal(primitives()[0].show, false, 'past the horizon');
     set.dispose();
     assert.equal(scene.added.length, 0);
   }));

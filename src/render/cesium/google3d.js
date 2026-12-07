@@ -4,6 +4,7 @@
  * the routes `selectMapStartupRoute` (`src/maps/startupRoute.js`) names.
  */
 import { unloadFailedTiles } from './internals.js';
+import { attachTileTreePruning } from './photorealTilePruning.js';
 
 export { selectMapStartupRoute } from '../../maps/startupRoute.js';
 
@@ -87,14 +88,29 @@ function retryFailedTiles(tileset, requestRender) {
 }
 
 /**
+ * Streaming options shared by every Google Photorealistic 3D Tiles route so
+ * Cesium prefetches flight destinations while airborne and prioritizes
+ * screen-center building detail without expanding device memory budgets.
+ */
+export const PHOTOREAL_STREAMING_OPTIONS = Object.freeze({
+  preloadFlightDestinations: true,
+  foveatedScreenSpaceError: true,
+  foveatedConeSize: 0.35,
+  foveatedTimeDelay: 0.15,
+  dynamicScreenSpaceError: true,
+});
+
+/**
  * Load Google Photorealistic 3D Tiles through direct Google access when
  * configured, otherwise through Cesium ion's hosted Google asset. Direct
  * access uses a browser key, or else short-lived tokens from the app's
  * server (see googleTokens.js). If direct access fails and an ion token is
  * available, ion is the recovery path.
  *
- * Every route caches tiles within `photorealCacheBudget` for this device and
- * asks again for tiles that failed (`retryFailedTiles`).
+ * Every route caches tiles within `photorealCacheBudget` for this device,
+ * asks again for tiles that failed (`retryFailedTiles`), and drops nested
+ * tilesets nothing has used for a while from the tile tree
+ * (`photorealTilePruning.js`), which Cesium otherwise keeps for good.
  *
  * @param {object} Cesium
  * @param {{googleApiKey?: string, cesiumToken?: string, googleTokens?: {token: Function}|null}} credentials
@@ -134,6 +150,7 @@ export async function loadPhotorealisticTileset(
     try {
       const tileset = await attempt.create();
       retryFailedTiles(tileset, requestRender);
+      attachTileTreePruning(tileset);
       return { tileset, route: attempt.route, errors };
     } catch (error) {
       errors.push(error instanceof Error ? error : new Error(String(error)));
@@ -156,6 +173,7 @@ export function createGoogleDirectTileset(
   return Cesium.createGooglePhotorealistic3DTileset(
     { key, onlyUsingWithGoogleGeocoder: true },
     {
+      ...PHOTOREAL_STREAMING_OPTIONS,
       ...budget,
       asynchronouslyLoadImagery: true,
       enableCollision: true,
@@ -272,6 +290,7 @@ export async function createGoogleTokenTileset(
   try {
     // The settings the key route gives Cesium's Google helper.
     tileset = await Cesium.Cesium3DTileset.fromUrl(resource, {
+      ...PHOTOREAL_STREAMING_OPTIONS,
       ...budget,
       enableCollision: true,
       // Tiles keep drawing their own texture while draped weather loads.
@@ -305,6 +324,7 @@ export async function createGoogleIonTileset(
   signal?.throwIfAborted();
   // The settings the key route gives Cesium's Google helper.
   return Cesium.Cesium3DTileset.fromUrl(resource, {
+    ...PHOTOREAL_STREAMING_OPTIONS,
     ...budget,
     enableCollision: true,
     // Tiles keep drawing their own texture while draped weather loads.

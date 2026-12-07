@@ -18,7 +18,7 @@ function mount(t) {
   const pinia = createPinia();
   const store = useDisplayStore(pinia);
   const app = createApp({
-    // Draw sits in UTILITIES now; it answers through the same store.
+    // Draw sits in TOOLS now; it answers through the same store.
     render: () => [h(DisplayControlsView), h(CommandDockView), h(DrawControls)],
   }).use(pinia);
   app.mount(document.body.appendChild(document.createElement('div')));
@@ -285,6 +285,7 @@ test('DisplayBindings sets the scope opacity and resets Visual to its defaults',
     services: { isScopeMaskEnabled: () => true, cycleDetectionMode: () => {} },
     operations: {
       setStyle: (style, options) => calls.push(['style', style, options]),
+      _resetStyleParams: () => calls.push(['styleParams']),
       _applyGlobalPostDefaults: (options) =>
         calls.push(['postDefaults', options]),
       _setDetectionAllocation: (value) => calls.push(['allocation', value]),
@@ -317,8 +318,9 @@ test('DisplayBindings sets the scope opacity and resets Visual to its defaults',
   assert.deepEqual(calls, [
     ['claim', 'visual'],
     ['style', 'normal', undefined],
+    ['styleParams'],
     ['postDefaults', { keepHudVariant: true }],
-    ['allocation', 'ELASTIC'],
+    ['allocation', 'WEIGHTED'],
     ['scope', { enabled: true, featherPct: 100, opacityPct: 100 }],
     ['models3d', true],
     ['models3dMode', 'proximity'],

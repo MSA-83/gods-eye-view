@@ -94,6 +94,12 @@ export function createFlightState({ source, services }) {
 
   flightState._iconFocusActive = 0;
 
+  /** Screen-space overlap thinning state (HAL-1237 + PR #2051). */
+  flightState._thinningHashes = new Map();
+  flightState._thinningDirty = true;
+  flightState._spotlightUnsub = null;
+  flightState._thinTuningUnsub = null;
+
   /** Stable lightweight records reused by the detection overlay between polls. */
 
   flightState._detectionObjects = new Map();
@@ -294,6 +300,11 @@ export function createFlightState({ source, services }) {
    *  ends where it is drawn rather than at the layer's display delay. */
 
   flightState._cachedDRPlaced = false;
+
+  /** Sibling of `_cachedDRPlaced`: whether that placement drew it past its
+   *  newest fix, so its trail runs whole to its newest report. */
+
+  flightState._cachedDRPlacedPast = false;
 
   flightState._drCourseHold = false;
 
