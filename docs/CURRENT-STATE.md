@@ -11746,7 +11746,7 @@ Each solve enforces a unified two-rung hierarchy (`T1 ⊂ box set`,
 
 The integrated local branch also retains its OSINT and evidence-source work:
 
-- The OpenAQ v3 server-side provider uses the same-origin `/api/openaq` route; credentials remain server-only and requests are bounded.
+- The active OpenAQ v3 provider uses the same-origin `/api/air-quality/openaq` route through `server/providers/openAq.js`; credentials remain server-only and requests are bounded. The superseded `/api/openaq` route and lowercase adapter are archived.
 - Copernicus STAC metadata discovery and USGS Landsat STAC discovery are available through dedicated source adapters.
 - OSINT evidence records use a shared evidence contract and explicit package ownership; source-candidate assessments are documented separately in `docs/OSINT-SOURCE-ROADMAP.md` and `config/osint-source-candidates.json`.
 - Provider adapters and tests remain part of the local branch integration; their source status must be validated by the test suite rather than inferred from documentation alone.
