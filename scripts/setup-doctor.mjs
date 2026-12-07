@@ -34,6 +34,8 @@ export const CREDENTIALS = Object.freeze([
     )),
   },
   { name: 'LL2_API_TOKEN', label: 'Launch Library 2', keychain: [] },
+  { name: 'UCDP_API_TOKEN', label: 'UCDP GED API', keychain: [] },
+  { name: 'GEV_RESEARCH_API_TOKEN', label: 'GEV research archive sync', keychain: [] },
   { name: 'MAPILLARY_CLIENT_TOKEN', label: 'Mapillary street level', keychain: [['mapillary', 'client-token'], ['mapillary', 'token']] },
 ]);
 
@@ -168,7 +170,9 @@ export function buildCapabilitySummary(
   credentials,
   { openSkyAuthMode = OPENSKY_AUTH_MODE_DEFAULT, openSkyCredentialsFile = false } = {},
 ) {
-  const configured = (name) => credentials[name]?.configured === true;
+  // Partial credential maps are valid inputs for diagnostics and tests.
+  // Missing entries must stay unconfigured rather than crashing the setup doctor.
+  const configured = (name) => credentials?.[name]?.configured === true;
   const hasClientPair = configured('OPENSKY_CLIENT_ID') && configured('OPENSKY_CLIENT_SECRET');
   const hasOAuthCredentials = hasClientPair || openSkyCredentialsFile === true;
   const requestedOpenSkyMode = String(openSkyAuthMode || '').trim().toLowerCase();
@@ -265,8 +269,8 @@ export function formatSetupReport(report, { readyMessage } = {}) {
     '',
     'Configured providers:',
     ...CREDENTIALS.map((spec) => {
-      const state = report.credentials[spec.name];
-      return state.configured
+      const state = report.credentials?.[spec.name];
+      return state?.configured
         ? `  [OK] ${spec.label} (${state.source})`
         : `  [--] ${spec.label}`;
     }),

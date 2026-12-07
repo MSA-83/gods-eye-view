@@ -1,0 +1,98 @@
+# GEV research archive and AI/ML datasets
+
+**Status:** content-addressed local archive and deterministic dataset builder implemented; Cloudflare sync is optional and requires a rotated server token.
+
+## Data flow
+
+```text
+GEV read-only provider routes
+  ├── NOAA SWPC
+  ├── UCDP GED
+  ├── Copernicus STAC metadata
+  └── OpenAQ
+       │ explicit analyst-triggered capture
+       ▼
+.gev-research/archive/<source>/<year>/<month>/<sha256>.json
+       │ append-only manifest.jsonl
+       ├── optional small-capture sync -> gev-research-api -> EU D1
+       ▼
+npm run research:archive -- build --name <dataset>
+       ▼
+.gev-research/datasets/<name>/
+  ├── samples.jsonl
+  └── manifest.json
+```
+
+The archive is local-first. Captures are never silently committed to Git. The `.gev-research/` directory is gitignored. Files are created with owner-only permissions where supported. A capture is deduplicated by the SHA-256 of canonicalized, redacted JSON.
+
+## Capture
+
+Start GEV locally, then use an explicit capture command:
+
+```bash
+npm run research:archive -- capture --source noaa-swpc
+npm run research:archive -- capture --source ucdp-ged --query "startDate=2025-11-01&endDate=2025-11-30"
+npm run research:archive -- capture --source copernicus-dataspace-stac --query "bbox=5,50,6,53&datetime=2025-01-01T00:00:00Z/2025-01-31T23:59:59Z"
+npm run research:archive -- capture --source openaq --query "view=5,50,6,53&parameter=PM2.5"
+```
+
+The base URL defaults to `http://127.0.0.1:4173`. It must be loopback; the CLI does not fetch arbitrary remote URLs. Query parameter names associated with credentials are rejected. Provider keys remain server-side in GEV. An unavailable provider returns an error and does not create an archive record.
+
+Supported source IDs: `noaa-swpc`, `ucdp-ged`, `copernicus-dataspace-stac`, `openaq`. Query parameters must match the corresponding provider's current API contract. Capture does not bypass provider authentication, quotas, licence terms or rate limits.
+
+## Dataset build
+
+```bash
+npm run research:archive -- build --name gev-osint-v1
+```
+
+The builder:
+
+- verifies every archive payload hash against its manifest;
+- extracts records from known provider response collections;
+- creates stable sample IDs from source, record identity and record content;
+- excludes exact coordinates and geometry from ML feature rows;
+- keeps source-specific provenance with each sample, including the upstream product URL;
+- keeps event time, publication/issue time and retrieval time in separate fields;
+- leaves labels explicitly null and `label_status=unlabelled`;
+- assigns chronological 70/15/15 train/validation/test splits only when at least 20 samples have usable event times; otherwise records remain `unassigned`;
+- writes a SHA-256 dataset manifest.
+
+No source event type, anomaly score, claim status or analyst inference is automatically converted into a ground-truth ML label. Human-reviewed labels require their own provenance and review status before supervised training.
+
+## Cloudflare D1 sync
+
+Remote sync is intentionally optional. It sends a single capture to the existing isolated EU Worker/D1 using the existing authenticated `POST /v1/ingest` route:
+
+```bash
+GEV_RESEARCH_API_URL=https://gev-research-api.sentinel-x-gateway.workers.dev
+GEV_RESEARCH_API_TOKEN=<rotated-token>
+npm run research:archive -- sync <payload-sha256>
+```
+
+Set secrets only in the server's private environment or ignored `.env`; never use `VITE_*`, browser storage, source code, fixtures, GitHub Actions logs or command-line arguments. The CLI refuses non-HTTPS API URLs. The Worker accepts at most 64 KiB per request; the client caps inline evidence at 52 KiB to leave room for JSON envelope overhead. Larger captures remain safely in the local archive and are not truncated or partially synced. R2/object-storage upload is a separate future extension.
+
+**Credential hygiene:** the previous Worker bearer token was exposed in conversation history and must be considered compromised. Do not configure that value. Rotate the Worker secret before enabling remote sync, then put the replacement in the private local environment. The Worker health endpoint is public; an unauthenticated 401 from ingest is expected.
+
+## Data semantics and limitations
+
+- Raw capture is a redacted provider response, not necessarily the byte-for-byte upstream HTTP body. Its SHA-256 proves identity of the archived canonical JSON, not provider authenticity.
+- Event time, publication time and retrieval time remain distinct. Missing event time is unknown.
+- Missing observations are not negative observations.
+- A source assertion is not a verified conclusion. Contradictions and alternative explanations must remain represented.
+- The ML dataset is a feature export, not a trained model, validated classifier or proof of predictive performance.
+- Current build exports exact coordinates only in the restricted local raw archive; model features omit exact coordinates and geometry by default.
+- Source licences differ. Review provider and underlying dataset terms before redistribution, external training, commercial use or sharing a derived dataset.
+- Local archive storage is not encrypted by this application. Protect the Android device, use OS-level device encryption and back up the archive only to an approved private destination.
+
+## Verification
+
+Run the deterministic archive tests:
+
+```bash
+node --test server/research/archive.test.mjs
+npm run doctor -- --json
+npm run research:archive
+```
+
+The archive tests use synthetic fixtures. A live provider capture is a separate operational run and must be recorded with its resulting capture hash and provider response status.

@@ -881,3 +881,83 @@ of 50 or more, which cannot be mg/m³ and keeps its label. Each view colours, ra
 legend on one scale (the US AQI, or the pollutant's EEA hourly bands). It is the
 one index everywhere: no network's own index is used or shown, and Canada's
 AQHI is retired.
+
+## USGS Landsat STAC metadata discovery
+
+**USGS Landsat Collection 2 (LandsatLook STAC).** The server-side `/api/landsat/stac` proxy queries the public `https://landsatlook.usgs.gov/stac-server/search` endpoint for bounded STAC metadata. It accepts WGS84 bbox, ISO datetime, up to three collections, 1–50 results, and an opaque publisher pagination cursor. The proxy uses fixed field projection, same-site protection, response and URL caps, timeout, rate limiting, caching, stale fallback, and sanitized errors. `/api/landsat/stac/status` reports the keyless public configuration. Results contain normalized scene metadata, footprints, provenance, safe source links, and bounded HTTPS asset references; God’s Eye never follows those asset links or automatically downloads Landsat scenes. USGS states Landsat data are public domain, but current AWS access and product-specific terms still govern redistribution. Attribution: **USGS Landsat Collection 2**. Official references: [USGS STAC](https://www.usgs.gov/landsat-missions/spatiotemporal-asset-catalog-stac), [Landsat data access](https://www.usgs.gov/landsat-missions/landsat-data-access), [Landsat STAC tutorial](https://www.usgs.gov/software/introduction-landsat-stac-tutorial), [public-domain FAQ](https://www.usgs.gov/faqs/are-landsat-data-cloud-still-considered-to-be-within-public-domain), and [LandsatLook STAC](https://landsatlook.usgs.gov/stac-server/). This source is retrospective Earth-observation context, not a tactical, causal, or automatic change-detection feed.
+### OpenAQ worldwide observations
+
+Optional OpenAQ v3 access uses a private, free-account `OPENAQ_API_KEY` entered
+through Provider Settings. Global discovery has no country or city allowlist.
+Station coverage depends on contributing networks.
+Concentrations preserve source units, time, network and licence attribution;
+OpenAQ's own data carries no overall AQI (GEV computes one, below). For the selected
+pollutant, verified complete, unflagged hourly averages are compared with the
+[EEA hourly pollutant bands](https://airindex.eea.europa.eu/AQI/), with the result
+labelled as GEV-calculated. Unsupported pollutants or units and incomplete/flagged
+hours remain unrated. The scale is a health-context comparison, not regulatory
+compliance or a locally issued index. Standard access is rate-limited;
+GEV prioritizes station discovery and recent observations in the visible map area,
+then continues pagination within process-wide budgets and bounded view caches.
+Stable catalog regions and recent station readings are reused across navigation;
+small progressive batches reserve capacity for the next region. One view
+spends at most a quarter of the hourly budget, checked at every request, and
+its station passes come further apart (8 s doubling to 2 minutes) while they
+bring nothing new anywhere in the view. A view checks first the stations it
+shows whose readings would age out (6 hours) within 2 hours, then those it has
+never checked, then the other stations it shows (the oldest reading first),
+then those that had nothing current when last checked (the longest ago
+first), nearest the centre first among equals, so a wide view grows to the
+stations its share keeps fresh and then holds them. Only a 401, or a 403 whose
+answer names the key or account, counts as the key refused; any other 403 fails that one request. Provider reset
+headers schedule automatic retries, while cached observations remain available.
+Original data-provider terms still apply. No downloaded observation archive is
+bundled in the repository. References: [API](https://docs.openaq.org/),
+[terms](https://docs.openaq.org/about/terms),
+[limits](https://docs.openaq.org/using-the-api/rate-limits).
+
+### US AQI computed per station
+
+The Air quality layer's default view is a US AQI that GEV computes for each
+station from the pollutants it reports, each on its table's averaging period
+as the EPA's real-time reporting does it. The method is the US EPA's
+[Technical Assistance Document for the Reporting of Daily Air Quality](https://document.airnow.gov/technical-assistance-document-for-the-reporting-of-daily-air-quailty.pdf):
+Table 6 breakpoints (PM2.5 as revised in 2024), truncation, Equation 1 and the
+highest sub-index, with the EPA's category names and standard colours
+(`src/layers/airQuality/usAqi.js`), and its NowCast: PM2.5 and PM10 are rated
+on the NowCast of their last 12 hourly means (the weight factor at least 0.5;
+two of the last three hours must be valid), ozone on EPA's ozone NowCast
+([O3-NowCast](https://github.com/USEPA/O3-NowCast): a regression over the last
+two weeks of hourly means, or its surrogate, 0.85 × the latest hour + 4.5 ppb,
+without enough of them) on the 8-hour rows, CO on the mean of its last 8
+hourly means (6 of 8 valid), NO2 and SO2 on 1-hour values
+(`src/layers/airQuality/nowcast.js`). OpenAQ's hourly means come from
+`/v3/sensors/{id}/hours`, each sensor asked at most once an hour for the hours
+since its newest, and NO2 and SO2 from each location's latest values
+(`/v3/locations/{id}/latest`), all within the same request budget. Ozone's
+current hourly mean also rates on the 1-hour rows from 0.125 ppm and the higher
+index is kept; above 0.200 ppm, where the 8-hour rows end, only the 1-hour rows
+rate. A 1-hour SO2 value of 305 ppb or more gives 200 unless a 24-hour average
+a host supplies rates higher on the 24-hour rows; a 24-hour average with no
+usable 1-hour value of its time rates on its own (the 24-hour rows from 305
+ppb, the 1-hour rows below). Ozone's 1-hour mean and the 24-hour SO2 count only
+within three hours of the value they go with, and an hourly mean above its
+fault ceiling counts as a missing hour. A pollutant with too few
+hours for its NowCast or 8-hour mean, or with only a value whose averaging
+period the table does not rate, gets no sub-index, and its details say so. The
+EPA's categories are defined for reference and equivalent monitors, so a
+station its source marks as a low-cost sensor (OpenAQ's `isMonitor` false,
+`monitor: false` on a host's rows) gets no US AQI, and OpenAQ spends no
+request on one in that view; the pollutant views keep low-cost sensors,
+marked as sensors in their rows and details. The
+result is GEV's calculation, not an official reading, in the US or elsewhere. A value above its pollutant's plausibility ceiling, PM2.5 well above the
+same station's PM10 (more than 1.5 × PM10 + 10 µg/m³, so smoke, where PM2.5
+nearly equals PM10, still counts), a value more than three hours older than the station's
+newest value kept, and a value whose units do not convert are left out and
+named in the station's details; the station's time is that of the pollutant
+leading its index. Gas mixing ratios
+(ppb, ppm) convert to µg/m³ at 25 °C (`src/layers/airQuality/units.js`), the
+same conversion for the US AQI and for the EEA comparison of a pollutant view. Each view colours, ranks and builds its
+legend on one scale (the US AQI, or the pollutant's EEA hourly bands). It is the
+one index everywhere: no network's own index is used or shown, and Canada's
+AQHI is retired.

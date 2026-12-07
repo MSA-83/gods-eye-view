@@ -1,10 +1,13 @@
 import { openAqProxy } from './openAq.js';
 import { airQualityFieldProxy } from './airQualityField.js';
 import { openSkyProxy } from './aircraft/opensky.js';
-import { celestrakProxy, rocketLaunchesProxy } from './space.js';
+import { celestrakProxy, rocketLaunchesProxy, swpcProxy } from './space.js';
 import { issTelemetryProxy } from './space/issTelemetry.js';
+import { ucdpGedProxy } from './conflict/ucdp.js';
 import { tomtomProxy } from './traffic.js';
 import { firmsProxy } from './firms.js';
+import { copernicusStacProxy } from './earthObservation/copernicus.js';
+import { usgsLandsatStacProxy } from './earthObservation/landsat.js';
 import { terrainHeightsProxy } from './terrain.js';
 import { adsbdbProxy } from './aircraft/enrichment.js';
 import { overpassProxy } from './overpass.js';
@@ -62,11 +65,18 @@ function localProviderPlugins({
     return provider;
   }
   return [
+    openSkyProxy(),
+    celestrakProxy(),
+    swpcProxy(),
+    ucdpGedProxy(),
     withCount('flights', openSkyProxy()),
     withCount('satellites', celestrakProxy()),
     issTelemetryProxy(),
     tomtomProxy(),
     withCount('local-firms', firmsProxy()),
+    openAqProxy(),
+    copernicusStacProxy(),
+    usgsLandsatStacProxy(),
     rocketLaunchesProxy(),
     terrainHeightsProxy(),
     adsbdbProxy(),
