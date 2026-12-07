@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { getLocale, t, tn } from '../../../i18n/index.js';
+import { getLocale, t, tn, translateKnown } from '../../../i18n/index.js';
 import { exclusiveSurfaceActive } from '../../../exclusiveSurfaces.js';
 import { airportCanLead, CALLSIGN, createOmnibar, drawAsked, escapeRegExp, readLine, VILLAGES } from '../../omnibarRows.js';
 import { RETIRED_PANEL_TARGETS } from '../../omnibarIntent.js';
@@ -19,8 +19,18 @@ import { sayWords, useEntityCardStore } from '../../stores/entityCard.js';
 import { useGlobeActionsStore } from '../../stores/globeActions.js';
 import { useLocationStore } from '../../stores/location.js';
 import { useOmnibarStore } from '../../stores/omnibar.js';
+import { useRunsStore } from '../../stores/runs.js';
+import { defaultParams, scopeFits } from '../../../workflows/registry.js';
+import { workflowRefusal } from '../../omnibarWorkflows.js';
+import { placeScope, typedCoordinates } from '../../../workflows/placeScope.js';
+import UiCloseButton from '../../kit/UiCloseButton.vue';
 import { useVoiceStore } from '../../stores/voice.js';
 import { worldClock } from '../../../time/worldClock.js';
+import {
+  clearSpotlight,
+  getSpotlightState,
+  subscribeSpotlight,
+} from '../../../data/spotlight.js';
 import UiButton from '../../kit/UiButton.vue';
 import UiIcon from '../../kit/UiIcon.vue';
 import { vRootClass } from '../../rail/rootClass.js';
@@ -29,6 +39,9 @@ import { vRootClass } from '../../rail/rootClass.js';
 // controls, layers through the shell's omnibar actions, and anything else can
 // go to GEV's typed chat. The mic starts voice, as the dock's button does.
 const { controls, runner } = storeToRefs(useOmnibarStore());
+// Analysis workflows a line may ask for at a place (omnibarWorkflows.js).
+const runsStore = useRunsStore();
+const { workflows } = storeToRefs(runsStore);
 const entityTitle = (item) => sayWords(item.titleWords, item.title);
 
 // A bundled city in the shape the place chips use, keyed by its Wikidata id
@@ -554,7 +567,7 @@ function chooseChip(chip, { viaKey = false } = {}) {
     return;
   }
   if (chip.kind === 'draw') {
-    // Turn drawing on with that shape; the hint in Utilities explains the rest.
+    // Turn drawing on with that shape; the hint in Tools explains the rest.
     if (!drawView.value?.active) display.act('toggleDraw');
     display.act('setDrawShape', chip.shape);
     reset();
@@ -614,7 +627,7 @@ function onStripWheel(event) {
 
 // ── Tools by name ────────────────────────────────────────────────────
 // "draw" (or the start of it) offers the draw shapes in the strip and a row
-// that opens Draw's options in Utilities.
+// that opens Draw's options in Tools.
 const display = useDisplayStore();
 const { draw: drawView } = storeToRefs(display);
 
@@ -690,6 +703,7 @@ const built = computed(() => {
       : null,
     viewPlace: viewPlace.value,
     counted: text ? countQuery.value : null,
+    workflows: workflows.value,
   });
 });
 const items = computed(() => built.value.rows);
@@ -766,7 +780,7 @@ async function findVillages(asked) {
     }
 }
 
-/** Open Utilities and bring Draw's options into view. */
+/** Open Tools and bring Draw's options into view. */
 function openDrawOptions() {
   if (!togglePanel({ action: 'open', side: 'left', item: 'utilities-panel' })) throw new ActionFailed();
   setTimeout(() => {
@@ -875,19 +889,58 @@ function settled(result) {
  * languages get the translated message alone.
  */
 class ActionFailed extends Error {
-  constructor(say) {
-    const english = /^en\b/i.test(getLocale() || 'en');
+  // `translated`: the reason is in the page language already, not an
+  // action's English answer.
+  constructor(say, { translated = false } = {}) {
+    const english = translated || /^en\b/i.test(getLocale() || 'en');
     const reason = english && typeof say === 'string' && say.length <= 160 && !/[\r\n<>]/.test(say) ? say.trim() : '';
     super(reason);
     this.reason = reason;
   }
 }
 
+/**
+ * Start a workflow row's run on the place it names (typed coordinates, else
+ * the place service, else the bundled cities), on the view when the line
+ * asked for it, or else on the first place TOOLS ▸ Workflows offers that the
+ * workflow takes: the selected item, the newest drawn shape or the view. A
+ * named place is flown to, so the run's marks are in sight.
+ */
+async function runWorkflowRow(item, signal, current) {
+  const def = workflows.value.find((entry) => entry.workflowId === item.workflowId);
+  const name = translateKnown(def?.title ?? '');
+  const refuse = (text) => new ActionFailed(text, { translated: true });
+  let place = null;
+  let scope = null;
+  if (item.place) {
+    place = typedCoordinates(item.place);
+    if (!place && suggester.enabled) {
+      const [suggested] = await suggester.suggest(item.place, { signal }).catch(() => []);
+      place = suggested ?? null;
+    }
+    if (!place) {
+      const center = entityCard.view?.center;
+      place = await findPlace(item.place, { includeSmallPlaces: true, near: center ? { latitude: center.lat, longitude: center.lon } : null }).catch(() => null);
+    }
+    if (current !== generation || signal.aborted) return;
+    if (!place) throw refuse(workflowRefusal('no_place', { place: item.place }));
+    scope = placeScope({ ...place, name: place.name || item.place });
+  } else {
+    const options = runsStore.scopes();
+    const chosen = item.where === 'view' ? options.find((option) => option.key === 'view') : options.find((option) => scopeFits(def, option.scope));
+    scope = chosen?.scope ?? null;
+  }
+  if (!scope) throw refuse(workflowRefusal('nowhere'));
+  const { error } = runsStore.start({ workflowId: item.workflowId, params: defaultParams(def), scope, origin: 'omnibar' });
+  if (error) throw refuse(workflowRefusal(error.code === 'busy' ? 'busy' : 'not_started', { name }));
+  if (place && runner.value) await runner.value('fly_to_location', { latitude: place.latitude, longitude: place.longitude, ...framingOf(place) });
+}
+
 /** Run a plan's steps in order; the camera travels before layers load. */
 async function runPlan(steps, current) {
   const run = runner.value;
   const needsRunner = steps.some((step) =>
-    ['style', 'stack', 'hud', 'radio', 'cockpit', 'nearest', 'follow'].includes(step.kind) ||
+    ['style', 'stack', 'hud', 'radio', 'cockpit', 'nearest', 'follow', 'spotlight'].includes(step.kind) ||
     (step.kind === 'camera' && step.name),
   );
   if (needsRunner && !run) throw new Error();
@@ -965,6 +1018,19 @@ async function runPlan(steps, current) {
         break;
       case 'follow':
         result = await run('track_entity', { query: step.query });
+        break;
+      case 'spotlight':
+        result =
+          step.action === 'clear'
+            ? await run('clear_spotlight', {})
+            : await run('spotlight_entities', {
+                ...(step.layer && { layer: step.layer }),
+                ...(step.operator && { operator: step.operator }),
+                ...(step.callsignPrefixes?.length && {
+                  callsignPrefix: step.callsignPrefixes[0],
+                }),
+                ...(step.query && { query: step.query }),
+              });
         break;
     }
     // A superseded plan neither reports nor goes on.
@@ -1053,6 +1119,7 @@ async function choose(item, { viaKey = false } = {}) {
       if (!shown && !found.picked) throw new Error();
     }
     else if (item.kind === 'plan') await runPlan(item.steps, current);
+    else if (item.kind === 'workflow') await runWorkflowRow(item, signal, current);
     else if (item.kind === 'mic') {
       // No voice connected: the row fails rather than passing for done.
       if (!voice.controls) throw new Error();
@@ -1075,7 +1142,7 @@ async function choose(item, { viaKey = false } = {}) {
       await nextTick();
       if (mine === generation) {
         stopGuide?.();
-        stopGuide = startGuide(steps, { title: t('Guide') });
+        stopGuide = startGuide(steps, { title: item.guide.title });
       }
       return;
     } else if (item.kind === 'ask' && !await askGev(item.query)) throw new Error();
@@ -1216,10 +1283,24 @@ function onGlobalKeydown(event) {
   }
 }
 
-onMounted(() => document.addEventListener('keydown', onGlobalKeydown));
+const spotlightState = ref(getSpotlightState());
+let unsubSpotlight = null;
+
+function onClearSpotlight() {
+  clearSpotlight();
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onGlobalKeydown);
+  unsubSpotlight = subscribeSpotlight((next) => {
+    spotlightState.value = next;
+  });
+});
 onBeforeUnmount(() => {
   supersede();
   stopGuide?.();
+  unsubSpotlight?.();
+  unsubSpotlight = null;
   document.removeEventListener('keydown', onGlobalKeydown);
 });
 
@@ -1266,6 +1347,12 @@ watch(
 
 <template>
   <section id="gev-omnibar" ref="root" :class="{ 'has-results': showResults }" v-root-class="{ 'has-omnibar': true, 'omnibar-has-results': showResults, 'omnibar-focus-within': focusWithin }" :aria-label="t('Search')" @focusin="followFocus" @focusout="followFocus">
+    <div v-if="spotlightState?.active" id="gev-spotlight-pill" class="omnibar-spotlight-pill" role="status" aria-live="polite">
+      <span class="omnibar-spotlight-pill__dot" aria-hidden="true"></span>
+      <span class="omnibar-spotlight-pill__label">{{ sayWords(spotlightState.labelWords, spotlightState.label) }}</span>
+      <span v-if="Number.isFinite(spotlightState.matchCount)" class="omnibar-spotlight-pill__count">{{ spotlightState.matchCount }}</span>
+      <UiCloseButton class="omnibar-spotlight-pill__clear" bare :label="t('Clear spotlight')" :title="t('Clear spotlight')" @click="onClearSpotlight" />
+    </div>
     <div class="omnibar-field">
       <span class="omnibar-edge" aria-hidden="true"></span>
       <UiIcon class="omnibar-search-icon" name="search" :size="null" />
@@ -1358,6 +1445,61 @@ watch(
   color: var(--text-primary, #e6f5ff);
   font-family: var(--font-mono);
   font-size: 13px;
+}
+.omnibar-spotlight-pill {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: min(92vw, 340px);
+  padding: 0.24rem 0.5rem 0.24rem 0.62rem;
+  border-radius: 999px;
+  background: rgba(5, 16, 26, 0.88);
+  border: 1px solid rgba(54, 220, 255, 0.55);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px);
+  color: #e6fbff;
+  font: 600 0.7rem var(--font-mono, monospace);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  z-index: 4;
+}
+.omnibar-spotlight-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #36dcff;
+  box-shadow: 0 0 8px rgba(54, 220, 255, 0.85);
+  flex: none;
+}
+.omnibar-spotlight-pill__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.omnibar-spotlight-pill__count {
+  padding: 0.05rem 0.36rem;
+  border-radius: 999px;
+  background: rgba(54, 220, 255, 0.22);
+  color: #7eeeff;
+  font-size: 0.66rem;
+}
+.omnibar-spotlight-pill__clear {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  color: rgba(199, 235, 245, 0.85);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.omnibar-spotlight-pill__clear:hover {
+  color: #041018;
+  background: #36dcff;
 }
 .omnibar-field {
   position: relative;

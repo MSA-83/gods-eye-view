@@ -12,6 +12,7 @@ import { createTesting } from './testing.js';
 import { createQueries, flightQuery } from './queries.js';
 import { createClockFollow } from './clockFollow.js';
 import { createCategories } from './categories.js';
+import { createThinning } from './thinning.js';
 import {
   createSnapshotTimeline,
   snapshotAnswer,
@@ -46,9 +47,11 @@ export function createCivilFlightLayer({
     parts,
     followsClock: () => followsClock(flightState),
     write: writeTimelineState,
+    ground: services.groundFloor,
     noteGrounded: (icao24, onGround) =>
       noteGrounded(flightState, parts.motion, icao24, onGround),
   });
+  parts.thinning = createThinning(context);
   const applySnapshot = createFlightSnapshotRenderer({
     flightState,
     placement: services.placement ?? null,
@@ -62,6 +65,7 @@ export function createCivilFlightLayer({
     enrichment: parts.enrichment,
     queries: parts.queries,
     categories: parts.categories,
+    timelineRecords: parts.timelineRecords,
   });
   parts.ingestion = createIngestion({
     feed: flightState.feed,
@@ -92,8 +96,8 @@ export function createCivilFlightLayer({
     id: 'flights',
     clock: worldClock,
     source: () => flightState.feed._source,
-    load: (atMs, { signal, replace }) =>
-      parts.ingestion.methods.loadAt(atMs, { signal, replace }),
+    load: (atMs, { signal, replace, applying }) =>
+      parts.ingestion.methods.loadAt(atMs, { signal, replace, applying }),
     clear: () => parts.clockFollow.clear(),
     resumeLive: () => parts.ingestion.methods.resumeLive(flightState._viewer),
   });

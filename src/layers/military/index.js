@@ -39,6 +39,7 @@ export function createMilitaryFlightLayer({
     parts,
     followsClock: () => followsClock(flightState),
     write: writeTimelineState,
+    ground: services.groundFloor,
   });
   const applySnapshot = createMilitarySnapshotRenderer({
     flightState,
@@ -51,6 +52,7 @@ export function createMilitaryFlightLayer({
     motion: parts.motion,
     icons: parts.icons,
     queries: parts.queries,
+    timelineRecords: parts.timelineRecords,
   });
   parts.ingestion = createIngestion({
     feed: flightState.feed,
@@ -80,8 +82,8 @@ export function createMilitaryFlightLayer({
     id: 'military',
     clock: worldClock,
     source: () => flightState.feed._source,
-    load: (atMs, { signal, replace }) =>
-      parts.ingestion.methods.loadAt(atMs, { signal, replace }),
+    load: (atMs, { signal, replace, applying }) =>
+      parts.ingestion.methods.loadAt(atMs, { signal, replace, applying }),
     clear: () => parts.clockFollow.clear(),
     resumeLive: () => parts.ingestion.methods.resumeLive(flightState._viewer),
   });

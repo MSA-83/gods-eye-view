@@ -40,7 +40,7 @@ export const cross = (a, b) =>
   vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 export const magnitude = (a) => Math.sqrt(dot(a, a));
 /** Straight-line (chord) distance, not along the surface. */
-export const distance = (a, b) => magnitude(sub(a, b));
+export const distance = (a, b) => Math.sqrt(distanceSquared(a, b));
 /**
  * The squared chord distance, allocating nothing: what per-frame code
  * compares and, through `Math.sqrt`, measures with (bit for bit `distance`).
@@ -50,6 +50,19 @@ export function distanceSquared(a, b) {
     y = a.y - b.y,
     z = a.z - b.z;
   return x * x + y * y + z * z;
+}
+
+/**
+ * Whether the eye moved more than `fraction` of its height, or turned to a
+ * direction whose cosine with the previous one is under `minCos`.
+ */
+export function poseMoved(previous, now, fraction, minCos) {
+  if (!previous || !now) return true;
+  // An eye at the earth's centre has no geographic height.
+  const height = Math.max(1, Number.isFinite(now.height) ? now.height : 0);
+  if (distance(now.position, previous.position) > height * fraction)
+    return true;
+  return dot(now.direction, previous.direction) < minCos;
 }
 /** Write `from` into `out` and return it. */
 export function copyInto(from, out) {

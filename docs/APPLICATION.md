@@ -131,8 +131,10 @@ takes its pointer events from the renderer's input port and its picks from
 its query port, so a viewer with no renderer bound needs the Cesium adapter's
 factories loaded (`gods-eye-view/render/cesium/unbound`), or `inputFor` throws.
 
-`onPointer(type, fn, { lease })` subscribes to `down`, `move`, `up`, `click`
-or `dblclick`; with a lease it runs only while that lease is current. A tool
+`onPointer(type, fn, { lease, modified })` subscribes to `down`, `move`, `up`,
+`click` or `dblclick`; with a lease it runs only while that lease is current.
+Only unmodified presses and moves arrive; a `move` subscriber with `modified`
+also hears moves made with Shift, Ctrl or Alt held. A tool
 takes its lease with `claimPointer(ownerId, { onLost })` from the same export
 (and gives it back with `releasePointer(lease)`), which also keeps every
 ambient subscriber off its clicks; `isPointerFree()` and `pointerOwner()`
@@ -358,6 +360,22 @@ A selected card gets its weather from `requestServices.regional.getBrief`.
 The Weather layers use the separate frame and snapshot sources above.
 `createApplicationControls` accepts an Inspector override in
 `services.fetchSpotWeather` with the same contract.
+
+`createApplicationTools` accepts `smartLayers`: omit it for Core defaults, pass `false` to disable Smart Layers completely (hiding the Data Layers switch and `AUTO` chips), or pass a host configuration object:
+
+```ts
+smartLayers?: false | {
+  eligible?(layerId: string): boolean;              // false blocks silently
+  available?(layerId: string): boolean | undefined; // true vouches for a server-keyed source
+  timeCapable?(layerId: string): boolean;           // default: layerId === 'satellites'
+  coverage?: Record<string, GeoRect[]>;             // replaces built-in extent rects
+  paused?(): boolean;                               // extra pause predicates (e.g. Stories)
+  onEvent?(event: SmartLayersEvent): void;          // analytics sink
+  session?: SmartLayersSession | null;              // from tools.smartLayers.exportSession()
+}
+```
+
+`createApplicationTools` returns `smartLayers` (the controller handle, or `null` when `smartLayers: false`) so hosts can call `exportSession()` across a renderer switch, and exposes `window.__godsEyeView.smartLayers.getState()`.
 
 `application/services` accepts boundary, terrain, regional-context, weather,
 summary and layer count services. The standalone Inspector uses the page-scoped

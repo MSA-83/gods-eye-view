@@ -1,10 +1,20 @@
-import { onFollowChanged } from '../data/followed.js';
+import { followedOf, onFollowChanged } from '../data/followed.js';
+import { getSelectedEntityContext } from '../data/contextStore.js';
+import { LAYER_RESTORE_ORIGINS } from '../data/layerState.js';
+import { worldClock } from '../time/worldClock.js';
+import { createSmartLayersController } from '../smartLayers/controller.js';
+import { createSmartLayersPresenter } from '../ui/smartLayersPresenter.js';
+import {
+  isCoreSmartLayersPaused,
+  observeCoreSmartLayersPause,
+} from './smartLayersPause.js';
 import {
   bootStories,
   stopVoiceForStories,
   storiesOpener,
 } from '../stories/boot.js';
 import { t } from '../i18n/index.js';
+import { imageryInInspect, lastLoadedCounts } from '../ui/contextLists.js';
 import { useStoriesStore } from '../ui/stores/stories.js';
 import { SceneDirector } from '../scenes/director.js';
 import { initAnnotations } from '../annotations/index.js';
@@ -17,12 +27,14 @@ import {
 import { initGeoFileImport } from '../ui/geoFileImport.js';
 import { useDisplayStore } from '../ui/stores/display.js';
 import { applicationPinia } from '../ui/vueRuntime.js';
+import { viewBounds as viewBoundsOf } from '../voice/viewBounds.js';
+import { installWorkflows, viewOf } from './workflows.js';
 import { createContextCardOpener } from '../ui/stores/entityCard.js';
 import { initImageryBoxTool } from '../ui/imageryBoxTool.js';
 import { createRecentImageryPanel } from '../ui/recentImagery.js';
 import { createDataLibrary } from '../library/controller.js';
 import { flyToLibraryExtent } from '../library/camera.js';
-import { openingPlaying } from './openingIntro.js';
+import { openingPlaying, subscribeOpeningState } from './openingIntro.js';
 import { stopGlobeJump } from '../globeJump.js';
 import { createLibraryBrowser } from '../ui/libraryBrowser.js';
 import { useDataLibraryStore } from '../ui/stores/dataLibrary.js';
@@ -72,6 +84,8 @@ export function createApplicationTools({
   sceneDataPacks,
   drawMarkActions = [],
   library = {},
+  smartLayers = undefined,
+  workflowCatalog = null,
   signal,
   defer,
 }) {
@@ -99,6 +113,107 @@ export function createApplicationTools({
   // Stop the module-wide jump at teardown so the next application starts idle.
   defer(stopGlobeJump);
   onSceneDirector?.(sceneDirector);
+  let smartLayersController = null;
+  if (smartLayers !== false) {
+    const hasRealShareState = () =>
+      Boolean(
+        styleManager._initialShareState &&
+        styleManager._initialShareState.layerOrigin !==
+          LAYER_RESTORE_ORIGINS.local,
+      );
+    let initialSharePending = hasRealShareState();
+    const isCorePaused = () =>
+      isCoreSmartLayersPaused({
+        doc: document,
+        styleManager,
+        sceneDirector,
+        openingPlaying,
+        isEmbeddedInline,
+        initialSharePending: () => initialSharePending,
+      });
+    const protectedLayerIds = () => {
+      const ids = new Set();
+      const selected = getSelectedEntityContext({ dataManager });
+      if (selected?.layerId) ids.add(selected.layerId);
+      const followed = followedOf(viewer);
+      if (followed) {
+        const recordLayer = followed.entity
+          ? readEntityRecord(followed.entity)?.layerId
+          : null;
+        if (recordLayer) ids.add(recordLayer);
+        else if (typeof followed.key === 'string') {
+          const prefix = followed.key.split(':')[0];
+          if (prefix && dataManager.layers.has(prefix)) ids.add(prefix);
+        }
+      }
+      return ids;
+    };
+    smartLayersController = createSmartLayersController({
+      manager: dataManager,
+      camera: renderer.camera,
+      clock: worldClock,
+      paused: isCorePaused,
+      selectionLayerId: protectedLayerIds,
+      startLayerIds: styleManager._shareRestoration?._startLayers ?? [],
+      hasShareState: hasRealShareState,
+      host: smartLayers && typeof smartLayers === 'object' ? smartLayers : {},
+    });
+    const smartLayersPresenter = createSmartLayersPresenter({
+      controller: smartLayersController,
+      presentation: data.presentation,
+    });
+    const syncSmartPause = () => {
+      smartLayersController.syncPause();
+      smartLayersPresenter.syncSuppression();
+    };
+    const onInitialShareSettled = () => {
+      initialSharePending = false;
+      smartLayersController.notifyInitialShareRestoreSettled();
+    };
+    const onNavShareSettled = (event) => {
+      const detail = event?.detail;
+      const isShare =
+        typeof detail?.dormantShare === 'boolean'
+          ? detail.dormantShare
+          : detail?.layerOrigin !== LAYER_RESTORE_ORIGINS.local;
+      smartLayersController.notifyNavigationRestoreSettled({ isShare });
+    };
+    const onGlobeReset = () => {
+      smartLayersController.notifyGlobeReset();
+    };
+    void Promise.resolve(styleManager.initialRestorePromise).finally(
+      onInitialShareSettled,
+    );
+    window.addEventListener(
+      'gev:initial-share-restore-settled',
+      onInitialShareSettled,
+    );
+    window.addEventListener(
+      'gev:share-navigation-restore-settled',
+      onNavShareSettled,
+    );
+    window.addEventListener('gev:globe-reset', onGlobeReset);
+    const stopCorePauseObservers = observeCoreSmartLayersPause({
+      doc: document,
+      pinia: applicationPinia(),
+      subscribeOpeningState,
+      onChange: syncSmartPause,
+    });
+    defer(() => {
+      window.removeEventListener(
+        'gev:initial-share-restore-settled',
+        onInitialShareSettled,
+      );
+      window.removeEventListener(
+        'gev:share-navigation-restore-settled',
+        onNavShareSettled,
+      );
+      window.removeEventListener('gev:globe-reset', onGlobeReset);
+      stopCorePauseObservers();
+      smartLayersPresenter.destroy();
+      smartLayersController.destroy();
+    });
+  }
   // Stories: GEV scenes on this globe, from a Stories button. Its screens,
   // styles, story data and controller load on first use.
   const storiesStore = useStoriesStore(applicationPinia());
@@ -129,6 +244,20 @@ export function createApplicationTools({
     if (window.__gevAnnotations === annotations) delete window.__gevAnnotations;
     annotations.destroy();
   });
+  // Analysis workflows, when the app supplies the catalog their tools run
+  // through: Core's own (src/workflows/coreWorkflows.js) and any a host
+  // registers on `workflows.registry`.
+  const workflows = workflowCatalog
+    ? installWorkflows({
+        pinia: applicationPinia(),
+        annotations,
+        catalog: () =>
+          workflowCatalog({ viewBounds: () => viewBoundsOf(viewer) }),
+        run: (name, args) => voiceCommands.runner(name, args, { signal }),
+        currentView: () => viewOf(viewBoundsOf(viewer)),
+      })
+    : null;
+  if (workflows) defer(() => workflows.destroy());
   const displayStore = useDisplayStore(applicationPinia());
   // The Display panel's controls answer through the store; returns the
   // disconnect.
@@ -136,7 +265,7 @@ export function createApplicationTools({
     const token = displayStore.connect(actions);
     return () => displayStore.detach(token);
   };
-  // UTILITIES ▸ Draw: the same whiteboard, drawn by hand. It claims the pointer
+  // TOOLS ▸ Draw: the same whiteboard, drawn by hand. It claims the pointer
   // while a session is open, so its teardown belongs to the application
   // lifetime rather than to whoever last pressed the button. A row's fly-to
   // goes through the shell's navigation policy, as Import's does.
@@ -151,7 +280,7 @@ export function createApplicationTools({
     markActions: drawMarkActions,
   });
   defer(() => drawTool?.destroy());
-  // UTILITIES ▸ Import: the person's own GeoJSON/KML/KMZ/GPX files, each its
+  // TOOLS ▸ Import: the person's own GeoJSON/KML/KMZ/GPX files, each its
   // own data source. They live for the page session, so the application
   // lifetime removes them and the drop listeners on the viewer container.
   const geoFileImport = initGeoFileImport({
@@ -177,6 +306,8 @@ export function createApplicationTools({
       // An application's own tile and dataset fetches, when it keeps them in
       // its own cache.
       fetchImpl: library.fetchImpl ?? undefined,
+      // A removed entry's kept count goes, its layer registered or not.
+      onRemoved: (layerId) => lastLoadedCounts.drop(layerId),
       fetchTile: library.fetchTile ?? null,
       fetchData: library.fetchData ?? null,
       requireCatalog: library.requireCatalog === true,
@@ -223,6 +354,7 @@ export function createApplicationTools({
   const recentImagery = dataManager.layers.get('recent-imagery')?.module;
   if (recentImagery) {
     recentImagery.attachTileset(tileset);
+    let imageryPanel = null;
     const imageryBoxTool = initImageryBoxTool({
       viewer,
       onBox: (box) => recentImagery.setBox(box),
@@ -232,17 +364,23 @@ export function createApplicationTools({
       onActive: (active) => recentImagery.setToolActive(active),
       // The tool takes Escape in a capture listener, so the panel's order
       // (clear a preview before cancelling the tool) is applied here.
-      onEscape: () => recentImagery.clearPreview(),
+      onEscape: () => {
+        imageryPanel?.cancelPendingShow();
+        return recentImagery.clearPreview();
+      },
     });
-    // The readout mounts in its rail body through the layer panel, like the
-    // weather readout.
-    data.presentation.attachRecentImagery((container) =>
-      createRecentImageryPanel({
-        container,
-        viewer,
-        layer: recentImagery,
-        tool: imageryBoxTool,
-      }),
+    // It shows in Inspect, not a tab of its own.
+    data.presentation.attachRecentImagery(
+      (container) =>
+        (imageryPanel = createRecentImageryPanel({
+          container,
+          viewer,
+          layer: recentImagery,
+          tool: imageryBoxTool,
+          onPresence: (state) => {
+            imageryInInspect.value = Boolean(state);
+          },
+        })),
     );
     // The live gate's handle (scripts/qa-recent-imagery.mjs).
     const recentImageryHandle = { layer: recentImagery, tool: imageryBoxTool };
@@ -251,6 +389,7 @@ export function createApplicationTools({
       if (window.__gevRecentImagery === recentImageryHandle)
         delete window.__gevRecentImagery;
       data.presentation.attachRecentImagery(null);
+      imageryPanel = null;
       imageryBoxTool?.destroy();
     });
   }
@@ -327,6 +466,9 @@ export function createApplicationTools({
       surfaceServices: operations.surface,
       requestRender: governorRequestRender,
       entityRecords: { read: readEntityRecord, write: entityRecord },
+      ...(smartLayersController
+        ? { smartLayers: { getState: () => smartLayersController.getState() } }
+        : {}),
     },
     // What the renderer's plugin lets QA scripts read (the Cesium viewer and
     // its photoreal tileset, for the default renderer), in place of the
@@ -356,6 +498,7 @@ export function createApplicationTools({
     dataManager,
     sceneDirector,
     annotations,
+    workflows,
     // A voice or chat selection opens its card in Context, as a click does.
     contextCard: createContextCardOpener(applicationPinia()),
   });
@@ -385,6 +528,8 @@ export function createApplicationTools({
     sceneDirector,
     annotations,
     voiceCommands,
+    workflows,
+    smartLayers: smartLayersController,
     pointer: {
       claim: claimPointer,
       release: releasePointer,
