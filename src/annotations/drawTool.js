@@ -1,7 +1,7 @@
 /**
  * Manual whiteboard drawing: the scene + DOM half.
  *
- * UTILITIES ▸ Draw turns the globe into a whiteboard you draw on by hand: pick a
+ * TOOLS ▸ Draw turns the globe into a whiteboard you draw on by hand: pick a
  * shape (area, line or pin) and a colour, click the vertices on the real world,
  * double-click or press Enter to finish, then name, recolour, hide, fly to or
  * remove the shape from its row (drawMarks.js). Each finished shape goes through the
@@ -61,7 +61,7 @@ import {
 
 import { onLocaleChange, t } from '../i18n/index.js';
 import { fromDegrees } from '../geo/index.js';
-import { cssColor } from '../render/color.js';
+import { cssColor, withAlpha } from '../render/color.js';
 import {
   canvasOf as sceneCanvasOf,
   drawOf,
@@ -176,6 +176,7 @@ export function initDrawTool({
       shape,
       color,
       hint,
+      totalCount: marks.length,
       marks: presentDrawMarks(marks, rowActions, notes),
     });
   };
@@ -651,9 +652,4 @@ export function initDrawTool({
   };
   window.__gevDrawTool = api;
   return api;
-}
-
-/** `color` at `alpha`. */
-function withAlpha(color, alpha) {
-  return [color[0], color[1], color[2], alpha];
 }

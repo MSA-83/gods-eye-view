@@ -59,6 +59,14 @@ export interface ApplicationHooks {
   /** Values QA scripts read from the page's debug handle. */
   qaHandles?: Readonly<Record<string, unknown>>;
   /**
+   * The renderer's own engine, for an application that draws with it
+   * directly beside the contract: `kind` names the engine (`'cesium'` for
+   * Cesium, whose `Cesium.Viewer` is `viewer`) and the rest is that engine's
+   * own. An application draws only with engines whose kind it knows, and
+   * whatever it draws there is its own to add, update and remove.
+   */
+  engine?: Readonly<{ kind: string; [key: string]: unknown }>;
+  /**
    * Show a recoverable notice when the renderer stops drawing (an error, a
    * lost context), with Retry and, if `allowReload`, Reset, by publishing it
    * to `store`. Returns its removal.
@@ -93,6 +101,7 @@ export interface CardPreviews {
     events?: {
       onPhase?(phase: 'plain' | 'scan'): void;
       onCycle?(ms: number): void;
+      onReady?(): void;
       onFailed?(): void;
     },
   ): CardPreview<void>;
@@ -100,13 +109,13 @@ export interface CardPreviews {
   route(
     container: HTMLElement,
     route: CardRoute,
-    events?: { onFailed?(): void },
+    events?: { onFailed?(): void; onReady?(): void },
   ): CardPreview<CardRoute>;
   /** The view ahead from an aircraft's position, height and heading. */
   cockpit(
     container: HTMLElement,
     craft: CardCraft,
-    events?: { onFailed?(): void },
+    events?: { onFailed?(): void; onReady?(): void },
   ): CardPreview<CardCraft>;
 }
 
@@ -133,6 +142,8 @@ export interface CardCraft {
 
 /** One preview: hidden, it rests on its last frame. */
 export interface CardPreview<Values> {
+  /** A shown, paused preview redraws its still when its data changes. */
+  setShown?(shown: boolean): void;
   setActive(active: boolean): void;
   update(values: Values): void;
   destroy(): void;

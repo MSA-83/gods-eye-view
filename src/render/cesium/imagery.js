@@ -18,13 +18,20 @@
  * `prefetch` frames loading unseen at alpha 0. A frame is ready
  * (`frameReady`) once the globe's tiles drawn are drawn from its own
  * imagery (`imageryFrames.js`).
+ *
+ * With `imageryDecoded`, a `decoded` source is drawn the same way, a layer
+ * a slot: the slot its clock shows, and the next `prefetch` of the slots the
+ * source holds ahead, each tile the image the source answers for it.
  */
 import * as Cesium from 'cesium';
-import { vectorBaseProvider } from './vectorBase.js';
 import { creditMarkup } from './credits.js';
 import { listenerList } from './common.js';
 import {
+  MissingTile,
   createTileVideos,
+  decodedHeld,
+  decodedProvider,
+  decodedShownAt,
   framesOf,
   heldFrames,
   layerDrawn,
@@ -41,14 +48,6 @@ export const TILE_RETRY_DELAY_MS = 250;
 /** Ion's world imagery assets, by contract style. */
 const WORLD_ASSETS = { aerial: 2, aerialLabels: 3 };
 
-/** A tile the source says is not there: Cesium draws the parent's. */
-class MissingTile extends Error {
-  constructor() {
-    super('No tile here');
-    this.name = 'MissingTile';
-  }
-}
-
 const rectangleOf = (rect) =>
   rect &&
   Cesium.Rectangle.fromDegrees(rect.west, rect.south, rect.east, rect.north);
@@ -59,7 +58,7 @@ const tilingOf = (name) =>
     : new Cesium.WebMercatorTilingScheme();
 
 /** A contract credit as Cesium's, or undefined. */
-export const cesiumCredit = (credit) =>
+const cesiumCredit = (credit) =>
   credit
     ? new Cesium.Credit(creditMarkup(credit), credit.inline === true)
     : undefined;
@@ -109,6 +108,33 @@ function canvasProvider(spec) {
   };
 }
 
+/** One canvas spanning the entire single-image rectangle. */
+function imageProvider(spec) {
+  const { image } = spec;
+  const tilingScheme = new Cesium.GeographicTilingScheme({
+    rectangle: rectangleOf(spec.rectangle) ?? Cesium.Rectangle.MAX_VALUE,
+    numberOfLevelZeroTilesX: 1,
+    numberOfLevelZeroTilesY: 1,
+  });
+  return {
+    image,
+    tilingScheme,
+    tileWidth: image.width,
+    tileHeight: image.height,
+    minimumLevel: 0,
+    maximumLevel: 0,
+    rectangle: tilingScheme.rectangle,
+    credit: cesiumCredit(spec.credit),
+    errorEvent: new Cesium.Event(),
+    hasAlphaChannel: true,
+    tileDiscardPolicy: undefined,
+    proxy: undefined,
+    getTileCredits: () => undefined,
+    pickFeatures: () => undefined,
+    requestImage: () => Promise.resolve(image),
+  };
+}
+
 /**
  * The Cesium layer options a spec asks for: one hidden below its minimum
  * level is shown only from the globe level as fine as it (Cesium's globe
@@ -151,6 +177,7 @@ export function providerFor(spec, { worldDataToken } = {}) {
         ...common,
       });
     case 'single-image':
+      if (spec.image && !spec.url) return imageProvider(spec);
       return Cesium.SingleTileImageryProvider.fromUrl(resourceOf(spec), common);
     case 'world': {
       const accessToken = String(worldDataToken || '').trim();
@@ -165,9 +192,6 @@ export function providerFor(spec, { worldDataToken } = {}) {
         accessToken,
       );
     }
-    // The app's own: the vector base's tiles, painted from its style.
-    case 'vectorStyle':
-      return vectorBaseProvider(spec.style);
     case 'canvas':
       if (typeof spec.drawTile !== 'function')
         throw new TypeError('Canvas imagery needs drawTile');
@@ -397,6 +421,15 @@ export function createCesiumImagery(
   const globeCollection = () =>
     scene.imageryLayers ?? scene.globe?.imageryLayers;
   const usable = (collection) => collection && !collection.isDestroyed?.();
+  /**
+   * Whether a layer can go in a collection now. Draping a 3D tileset's
+   * imagery, Cesium's ImageryPipelineStage reads `imageryProvider.tilingScheme`
+   * of every layer on it, ready or not (Cesium 1.138): one still loading or
+   * failed would stop the scene drawing. The globe waits for a provider
+   * itself. A layer kept off is placed by the sync of a later scene update.
+   */
+  const canHold = (collection, layer) =>
+    layer.ready || collection === globeCollection();
 
   /** The collection a layer should be in now. */
   function hostFor(record) {
@@ -487,7 +520,7 @@ export function createCesiumImagery(
       if (usable(record.host) && !record.host.contains(record.cesium))
         record.host = null;
       const next = hostFor(record);
-      const target = usable(next) ? next : null;
+      const target = usable(next) && canHold(next, record.cesium) ? next : null;
       if (record.host === target) continue;
       if (usable(record.host) && record.host.contains(record.cesium))
         record.host.remove(record.cesium, false);
@@ -512,6 +545,10 @@ export function createCesiumImagery(
       );
     if (spec.fetchTile && spec.kind !== 'xyz')
       throw new TypeError('fetchTile is supported for xyz imagery only');
+    if (spec.image !== undefined && spec.kind !== 'single-image')
+      throw new TypeError('image is supported for single-image imagery only');
+    if (spec.image !== undefined && spec.url)
+      throw new TypeError('single-image takes url or image, not both');
     const listeners = {
       tileError: listenerList(report),
       frameReady: listenerList(report),
@@ -676,17 +713,28 @@ export function createCesiumImagery(
     };
     if (capabilities.has('imageryFrames')) {
       handle.setFrames = (source, options = {}) => {
+        const decoded = source?.kind === 'decoded';
+        if (decoded && !capabilities.has('imageryDecoded'))
+          throw new TypeError('decoded imagery needs imageryDecoded');
+        if (
+          decoded &&
+          (typeof source.slotAt !== 'function' ||
+            typeof source.tile !== 'function')
+        )
+          throw new TypeError('a decoded source needs slotAt and tile');
         const frames = framesOf(source);
         if (record.removed) return;
         dropFrames(record);
         record.timed = {
           video: source.kind === 'video',
+          decoded: decoded ? source : null,
           frames,
           mode: options.mode === 'blend' ? 'blend' : 'nearest',
           prefetch: Math.max(0, Math.floor(options.prefetch ?? 1)),
           clock: options.clock === 'own' ? 'own' : 'scene',
           own: null,
           at: null,
+          shownIndex: null,
           announced: null,
           layers: new Map(),
           videos: source.kind === 'video' ? createTileVideos() : null,
@@ -723,12 +771,26 @@ export function createCesiumImagery(
   function frameLayer(record, frame) {
     const timed = record.timed;
     const spec = { ...record.spec, url: frame.url };
-    const entry = { layer: null, host: null, offError: null };
+    const entry = {
+      layer: null,
+      host: null,
+      offError: null,
+      signals: new Set(),
+    };
     let made;
     try {
-      made = timed.video
-        ? videoProvider(record.spec, frame, timed.videos)
-        : providerFor(spec, { worldDataToken: worldDataToken() });
+      made = timed.decoded
+        ? decodedProvider(record.spec, frame.slot, timed.decoded, {
+            laterFrame,
+            signals: entry.signals,
+            urgency: () =>
+              timed.at?.nearest === frame.slot ? 'shown' : 'prefetch',
+            started: record.ctx.started,
+            settled: record.ctx.settled,
+          })
+        : timed.video
+          ? videoProvider(record.spec, frame, timed.videos)
+          : providerFor(spec, { worldDataToken: worldDataToken() });
     } catch (error) {
       report(error);
       made = Promise.reject(error);
@@ -743,10 +805,16 @@ export function createCesiumImagery(
         provider,
         layerOptions(spec),
       );
+      // One kept off 3D tiles while it loads is placed on the next frame.
+      entry.layer.readyEvent.addEventListener(() => {
+        if (!disposed) requestRender('imagery');
+      });
     } else {
       entry.offError = record.watchErrors(made);
       entry.layer = new Cesium.ImageryLayer(
-        timed.video ? made : hookProvider(made, spec, record.ctx),
+        timed.video || timed.decoded
+          ? made
+          : hookProvider(made, spec, record.ctx),
         layerOptions(spec),
       );
     }
@@ -756,6 +824,9 @@ export function createCesiumImagery(
 
   function dropFrameLayer(entry) {
     entry.removed = true;
+    // A decoded slot's tiles still asked for are not wanted any more.
+    for (const controller of entry.signals) controller.abort();
+    entry.signals.clear();
     entry.offError?.();
     if (usable(entry.host) && entry.host.contains(entry.layer))
       entry.host.remove(entry.layer, true);
@@ -774,6 +845,24 @@ export function createCesiumImagery(
     if (!record.cesium.isDestroyed()) record.cesium.show = record.show;
   }
 
+  function firstFrameIndex(record, host) {
+    const parent = host.indexOf(record.cesium);
+    if (parent >= 0) return parent + 1;
+
+    // The parent's insertion point passes over frames, its own and other
+    // timed layers'. Keep frames in port order so idle draws leave them be.
+    let place = placeIndex(record, host);
+    const at = layers.indexOf(record);
+    const owner = new Map();
+    layers.forEach((r, i) => {
+      for (const entry of r.timed?.layers.values() ?? [])
+        owner.set(entry.layer, i);
+    });
+    while (place > 0 && owner.get(host.get(place - 1)) >= at) place--;
+    while (place < host.length && owner.get(host.get(place)) < at) place++;
+    return place;
+  }
+
   /**
    * Before each frame: the frames each timed layer's clock shows now, and
    * those it prefetches, as layers just above its own, in time order.
@@ -785,45 +874,96 @@ export function createCesiumImagery(
       const timed = record.timed;
       if (!timed || record.removed) continue;
       const ms = timed.clock === 'own' ? (timed.own ?? NaN) : sceneMs;
-      const at = shownAt(timed.frames, ms, timed.mode);
+      const at = timed.decoded
+        ? decodedShownAt(timed.decoded, ms)
+        : shownAt(timed.frames, ms, timed.mode);
       timed.at = at;
-      const held = at ? heldFrames(timed.frames, at, timed.prefetch) : [];
+      const held = !at
+        ? []
+        : timed.decoded
+          ? decodedHeld(timed.decoded, at, timed.prefetch, ms)
+          : heldFrames(timed.frames, at, timed.prefetch);
+      // Decoded timed layers keep the last drawn slot visible while a new
+      // target slot loads invisibly at alpha 0, avoiding blank flashes during
+      // scrubs and cold jumps. A gap (`!at`) clears the retained slot.
+      let retained = null;
+      if (timed.decoded) {
+        if (!at) {
+          timed.shownIndex = null;
+          timed.announced = null;
+        } else {
+          const targetSlot = at.nearest;
+          const targetEntry = timed.layers.get(targetSlot);
+          const keptEntry =
+            timed.shownIndex !== null
+              ? timed.layers.get(timed.shownIndex)
+              : null;
+          if (!keptEntry || keptEntry.layer.isDestroyed())
+            timed.shownIndex = null;
+          if (
+            timed.shownIndex !== null &&
+            timed.shownIndex !== targetSlot &&
+            targetEntry &&
+            !targetEntry.layer.isDestroyed() &&
+            frameDrawn(targetEntry)
+          ) {
+            timed.shownIndex = targetSlot;
+          }
+          if (timed.shownIndex !== null && timed.shownIndex !== targetSlot) {
+            retained = timed.shownIndex;
+            if (!held.includes(retained)) held.push(retained);
+          }
+        }
+      }
       for (const [index, entry] of timed.layers)
         if (!held.includes(index) || entry.layer.isDestroyed()) {
           dropFrameLayer(entry);
           timed.layers.delete(index);
         }
-      const host =
-        usable(record.host) && record.host.contains(record.cesium)
-          ? record.host
-          : null;
-      const weights = new Map(at?.shown.map((s) => [s.index, s.weight]));
-      let place = host ? host.indexOf(record.cesium) + 1 : -1;
+      // Frames can drape even while their parent's provider is loading.
+      const next = hostFor(record);
+      const host = usable(next) ? next : null;
+      const weights =
+        timed.decoded && retained !== null
+          ? new Map([[retained, 1]])
+          : new Map(at?.shown.map((s) => [s.index, s.weight]));
+      let place = host ? firstFrameIndex(record, host) : -1;
       for (const index of held.sort((a, b) => a - b)) {
         let entry = timed.layers.get(index);
         if (!entry) {
-          entry = frameLayer(record, timed.frames[index]);
+          entry = frameLayer(
+            record,
+            timed.decoded ? { slot: index, url: '' } : timed.frames[index],
+          );
           timed.layers.set(index, entry);
         }
         const layer = entry.layer;
         const weight = weights.get(index);
-        // Prefetched frames load unseen: shown, at alpha 0.
+        // Prefetched frames (and an incoming decoded frame staged behind a
+        // retained slot) load unseen: shown, at alpha 0.
         layer.show = record.show;
         layer.alpha = weight === undefined ? 0 : record.alpha * weight;
         layer.splitDirection = Cesium.SplitDirection[SPLITS[record.split]];
-        if (entry.host !== host) {
+        const target = host && canHold(host, layer) ? host : null;
+        if (entry.host !== target) {
           if (usable(entry.host) && entry.host.contains(layer))
             entry.host.remove(layer, false);
           entry.host = null;
-          if (host) {
-            host.add(layer, Math.min(place, host.length));
-            entry.host = host;
+          if (target) {
+            target.add(layer, Math.min(place, target.length));
+            entry.host = target;
           }
-        } else if (host && host.indexOf(layer) !== place) {
-          host.remove(layer, false);
-          host.add(layer, Math.min(place, host.length));
+        } else if (target) {
+          const current = target.indexOf(layer);
+          // Removing a frame below the insertion point shifts it down one; a
+          // frame no longer in the collection goes straight to the point.
+          const insertion = current >= 0 && current < place ? place - 1 : place;
+          if (current !== insertion) {
+            target.remove(layer, false);
+            target.add(layer, Math.min(insertion, target.length));
+          }
         }
-        if (host) place = host.indexOf(layer) + 1;
+        if (target) place = target.indexOf(layer) + 1;
       }
     }
   }
@@ -846,10 +986,23 @@ export function createCesiumImagery(
       const timed = record.timed;
       // A layer removed by another's listener says nothing.
       if (record.removed || !timed?.at || !record.show) continue;
-      const time = timed.frames[timed.at.nearest].time;
+      const time = timed.decoded
+        ? timed.at.nearest
+        : timed.frames[timed.at.nearest].time;
       if (time === timed.announced) continue;
       if (!timed.at.shown.every((s) => frameDrawn(timed.layers.get(s.index))))
         continue;
+      if (timed.decoded) {
+        const wasRetaining =
+          timed.shownIndex !== null && timed.shownIndex !== time;
+        timed.shownIndex = time;
+        // The candidate just finished at alpha 0 behind the retained frame:
+        // request the frame that swaps it to visible alpha before announcing.
+        if (wasRetaining) {
+          requestRender('imagery');
+          continue;
+        }
+      }
       timed.announced = time;
       record.listeners.frameReady.fire(time);
     }

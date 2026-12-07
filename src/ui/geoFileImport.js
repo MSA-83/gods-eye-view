@@ -58,7 +58,7 @@ export function initGeoFileImport({
   publish = () => {},
   connect = () => () => {},
 }) {
-  // A page without the Import control (the Utilities panel omitted, in
+  // A page without the Import control (the Tools panel omitted, in
   // LayerPanelsView) has no file import.
   if (!viewer || !doc?.getElementById('geo-import-button')) return null;
 
@@ -162,7 +162,7 @@ export function initGeoFileImport({
               ? t('Hide {name}', { name: item.name })
               : t('Show {name}', { name: item.name }),
             action: 'toggle',
-            pressed: String(item.visible),
+            pressed: Boolean(item.visible),
           },
           {
             icon: 'my_location',
