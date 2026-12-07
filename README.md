@@ -551,7 +551,7 @@ src/
 └── scenes/                 # Cinematic scene director
 ```
 
-See [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md) for the authoritative runtime reference.
+See [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md) for the authoritative runtime reference. For a guarded AWS + Cloudflare Tunnel deployment path, see [`docs/AWS-CLOUDFLARE-DEPLOYMENT.md`](docs/AWS-CLOUDFLARE-DEPLOYMENT.md).
 
 ---
 
