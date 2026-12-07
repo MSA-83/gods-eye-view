@@ -1,7 +1,8 @@
 # GEV deployment: AWS + Cloudflare
 
 **Status checked:** 2026-12-07
-**Repository:** `MSA-83/gods-eye-view`, branch `main`
+**Baseline:** `MSA-83/gods-eye-view` at `origin/main`
+**Change branch:** `ops/aws-cloudflare-deployment-2026-12-07`
 **Runtime:** Node.js 24 + Vite middleware server, port 4173
 
 ## 1. Architecture decision
