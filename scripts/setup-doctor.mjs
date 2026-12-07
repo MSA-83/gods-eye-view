@@ -60,7 +60,7 @@ export function classifyNodeVersion(version = process.versions.node) {
   return { level: 'warn', summary: 'newer than this release has verified; Node 24.22.x or 26.x is the tested path' };
 }
 
-/** Verify that every direct package declared by this checkout is present. */
+/** Verify required direct packages; npm may skip optionalDependencies on unsupported platforms. */
 export function hasRequiredDependencies(rootDir = ROOT) {
   try {
     const manifest = JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
