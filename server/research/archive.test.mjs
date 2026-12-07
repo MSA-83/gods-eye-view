@@ -1,0 +1,218 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  buildDataset,
+  buildTrainingSamples,
+  createCapture,
+  persistCapture,
+  readManifest,
+} from './archive.js';
+
+const base = {
+  sourceId: 'noaa-swpc',
+  title: 'NOAA synthetic fixture',
+  publisher: 'NOAA',
+  sourceUrl: 'https://services.swpc.noaa.gov/products/',
+  sourceType: 'context',
+  license: 'Public domain',
+  attribution: 'NOAA',
+  retrievedAt: '2026-12-07T20:00:00.000Z',
+};
+
+test('capture redacts secret fields, canonicalizes payload and records a SHA-256', () => {
+  const capture = createCapture({
+    ...base,
+    payload: {
+      z: 2,
+      api_key: 'do-not-store',
+      nested: { access_token: 'secret', value: 1 },
+      url: 'https://example.test/data?token=do-not-store',
+      message: 'Authorization: Bearer do-not-store',
+      a: 1,
+    },
+  });
+  assert.equal(capture.payloadSha256.length, 64);
+  assert.deepEqual(capture.payload, {
+    a: 1,
+    message: 'Authorization: Bearer [REDACTED]',
+    nested: { value: 1 },
+    url: 'https://example.test/data?token=[REDACTED]',
+    z: 2,
+  });
+  assert.equal(capture.provenance.rawSha256, capture.payloadSha256);
+  assert.equal(
+    capture.payloadBytes,
+    Buffer.byteLength(
+      '{"a":1,"message":"Authorization: Bearer [REDACTED]","nested":{"value":1},"url":"https://example.test/data?token=[REDACTED]","z":2}',
+    ),
+  );
+});
+
+test('capture rejects non-HTTPS provenance URLs and oversized payloads', () => {
+  assert.throws(() =>
+    createCapture({ ...base, sourceUrl: 'http://example.test', payload: {} }),
+  );
+  assert.throws(
+    () =>
+      createCapture({
+        ...base,
+        payload: { body: 'x'.repeat(8 * 1024 * 1024 + 1) },
+      }),
+    /capture_payload_too_large/,
+  );
+});
+
+test('archive writes immutable content once and deduplicates repeat captures', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-archive-'));
+  try {
+    const capture = createCapture({
+      ...base,
+      payload: { events: [{ id: 1 }] },
+    });
+    const first = await persistCapture(root, capture);
+    const second = await persistCapture(root, capture);
+    assert.equal(first.deduplicated, false);
+    assert.equal(second.deduplicated, true);
+    assert.equal((await readManifest(root)).length, 1);
+    const stored = JSON.parse(
+      await readFile(path.join(root, first.path), 'utf8'),
+    );
+    assert.equal(stored.payloadSha256, capture.payloadSha256);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('training samples exclude exact geometry and remain explicitly unlabelled', () => {
+  const capture = createCapture({
+    ...base,
+    payload: {
+      events: [
+        {
+          id: 7,
+          eventTime: '2025-11-17T00:00:00Z',
+          latitude: 12.5,
+          longitude: 23.5,
+          geometry: { type: 'Point' },
+          fatalities: { best: 6 },
+          region: 'Africa',
+        },
+      ],
+    },
+  });
+  const [sample] = buildTrainingSamples([capture]);
+  assert.equal(sample.source_record_id, '7');
+  assert.equal(sample.label, null);
+  assert.equal(sample.label_status, 'unlabelled');
+  assert.equal(sample.split, 'unassigned');
+  assert.equal('latitude' in sample.features, false);
+  assert.equal('longitude' in sample.features, false);
+  assert.equal('geometry' in sample.features, false);
+  assert.deepEqual(sample.features.fatalities, { best: 6 });
+});
+
+test('nested provider rows preserve product provenance and separate event from issue time', () => {
+  const payload = {
+    sources: {
+      planetary_k_index: {
+        data: [
+          {
+            id: 'kp-1',
+            time_tag: '2026-12-07T19:00:00Z',
+            issue_datetime: '2026-12-07T19:05:00Z',
+            latitude: 52.1,
+            value: 3,
+          },
+        ],
+        provenance: {
+          sourceUrl:
+            'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
+          eventTime: '2026-12-07T20:00:00Z',
+          retrievedAt: '2026-12-07T20:01:00Z',
+        },
+      },
+    },
+  };
+  const first = createCapture({
+    ...base,
+    retrievedAt: '2026-12-07T20:02:00Z',
+    payload,
+  });
+  const second = createCapture({
+    ...base,
+    retrievedAt: '2026-12-07T20:03:00Z',
+    payload,
+  });
+  const samples = buildTrainingSamples([first, second]);
+  assert.equal(samples.length, 1);
+  assert.equal(samples[0].event_time, '2026-12-07T19:00:00.000Z');
+  assert.equal(samples[0].published_at, '2026-12-07T19:05:00.000Z');
+  assert.equal(
+    samples[0].provenance.sourceUrl,
+    'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
+  );
+  assert.equal('provenance' in samples[0].features, false);
+  assert.equal('latitude' in samples[0].features, false);
+});
+
+test('repeated captures of the same source record produce one ML sample', () => {
+  const first = createCapture({
+    ...base,
+    retrievedAt: '2026-12-07T20:00:00.000Z',
+    payload: {
+      events: [{ id: 8, eventTime: '2025-11-18T00:00:00Z', value: 42 }],
+    },
+  });
+  const second = createCapture({
+    ...base,
+    retrievedAt: '2026-12-07T21:00:00.000Z',
+    payload: {
+      events: [{ id: 8, eventTime: '2025-11-18T00:00:00Z', value: 42 }],
+    },
+  });
+  const samples = buildTrainingSamples([first, second]);
+  assert.equal(samples.length, 1);
+  assert.equal(samples[0].retrieved_at, second.provenance.retrievedAt);
+});
+
+test('dataset build verifies archive hashes and emits a reproducible manifest', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-dataset-'));
+  try {
+    for (let index = 0; index < 24; index += 1) {
+      const day = String(index + 1).padStart(2, '0');
+      const capture = createCapture({
+        ...base,
+        retrievedAt: '2026-12-07T20:00:00.000Z',
+        payload: {
+          events: [
+            {
+              id: index + 1,
+              eventTime: `2025-01-${day}T00:00:00Z`,
+              magnitude: index,
+            },
+          ],
+        },
+      });
+      await persistCapture(root, capture);
+    }
+    const dataset = await buildDataset(root, 'test-dataset', {
+      now: () => '2026-12-07T21:00:00.000Z',
+    });
+    assert.equal(dataset.sampleCount, 24);
+    assert.equal(dataset.splitCounts.train, 16);
+    assert.equal(dataset.splitCounts.validation, 4);
+    assert.equal(dataset.splitCounts.test, 4);
+    assert.equal(dataset.labelStatus, 'unlabelled');
+    const lines = (
+      await readFile(path.join(dataset.outputDir, 'samples.jsonl'), 'utf8')
+    )
+      .trim()
+      .split('\n');
+    assert.equal(lines.length, 24);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
