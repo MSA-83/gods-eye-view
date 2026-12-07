@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "marketing-landing-page": {
+      "targetKind": "new-ui",
+      "projectId": "694bc4a4-5881-4b38-9c6c-6ff1b7cae63b",
+      "activeDraftId": "b068d9a2-f4ab-4b1b-a5fa-8246ac0690b2",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "public-logo.svg"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "public-logo.svg",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/694bc4a4-5881-4b38-9c6c-6ff1b7cae63b/brand-assets/public-logo.svg/logo.svg",
+          "sourcePath": "public/logo.svg"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/source-evidence.md",
+        "README.md:1:100",
+        "README.md:355:437",
+        "README.md:693:716",
+        "src/ui/styles/foundation.css:1:68"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "92995ce4b3eef0ead02e152d0fce300dadbd1bad43cbf94d09357735b9c9f63e",
+        ".superdesign/source-evidence.md": "e7e3499651a4aea45301cf2af83a0f213d129c35548bed11f0eb566655c22ecf",
+        "README.md": "31d0ad8e9a8c008be3da81e0b6fa6f55de12df3b45dd0af509b83f0f64221e75",
+        "src/ui/styles/foundation.css": "360bd7f7321b5a77bdbb831c272d3f631821034d4a98a29ac49f9ddb0304f645"
+      },
+      "components": [],
+      "drafts": {
+        "b068d9a2-f4ab-4b1b-a5fa-8246ac0690b2": {
+          "title": "God's Eye View | Global Intelligence",
+          "visualDirection": "Globe-first, dark-cyan spatial intelligence; evidence-first editorial landing page with expanded cartographic hero, source ledger and optional deployment architecture",
+          "currentVersion": 6
+        }
+      },
+      "updatedAt": "2026-12-07T20:45:42.177269+00:00",
+      "lastValidation": {
+        "version": 6,
+        "htmlContract": "PASS",
+        "links": "PASS",
+        "anchors": "PASS",
+        "brandAsset": "PASS",
+        "contentCoverage": "PASS",
+        "unsupportedClaims": "PASS",
+        "responsiveAccessibility": "PASS",
+        "validatedAt": "2026-12-07T20:45:42.177269+00:00"
+      },
+      "previewUrl": "https://p.superdesign.dev/draft/b068d9a2-f4ab-4b1b-a5fa-8246ac0690b2",
+      "nodeUrl": "https://superdesign.dev/teams/dcd1822c-d695-4dfe-b1f6-e30f2ff9d25f/projects/694bc4a4-5881-4b38-9c6c-6ff1b7cae63b?node=draft-variant-b068d9a2-f4ab-4b1b-a5fa-8246ac0690b2",
+      "projectUrl": "https://superdesign.dev/teams/dcd1822c-d695-4dfe-b1f6-e30f2ff9d25f/projects/694bc4a4-5881-4b38-9c6c-6ff1b7cae63b"
+    }
+  }
+}
