@@ -100,7 +100,6 @@ function localProviderPlugins({
     windProxy(),
     weatherProxy(),
     cycloneProxy(),
-    openAqProxy(),
     airQualityFieldProxy(),
     airQualityModelProxy(),
     mapillaryProxy(),

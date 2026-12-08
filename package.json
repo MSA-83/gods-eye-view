@@ -98,9 +98,6 @@
     "vite-plugin-cesium": "^1.2.23",
     "ws": "^8.21.0"
   },
-  "optionalDependencies": {
-    "@meri-imperiumi/eccodes-wasm": "^2.48.2"
-  },
   "exports": {
     "./infrastructure": "./src/data/infrastructure.js",
     "./infrastructure/geojson": "./src/data/localGeojsonCore.js",

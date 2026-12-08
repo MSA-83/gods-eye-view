@@ -2,6 +2,8 @@
 
 **Status:** content-addressed local archive and deterministic dataset builder implemented; Cloudflare sync is optional and requires a rotated server token.
 
+Product architecture, domain records, governance gates and the first GNSS research vertical slice are specified in [`GEV-RESEARCH-LAB.md`](./GEV-RESEARCH-LAB.md). That document distinguishes implemented archive capabilities from proposed registry, annotation, experiment and model-management features.
+
 ## Data flow
 
 ```text
@@ -73,6 +75,12 @@ npm run research:archive -- sync <payload-sha256>
 Set secrets only in the server's private environment or ignored `.env`; never use `VITE_*`, browser storage, source code, fixtures, GitHub Actions logs or command-line arguments. The CLI refuses non-HTTPS API URLs. The Worker accepts at most 64 KiB per request; the client caps inline evidence at 52 KiB to leave room for JSON envelope overhead. Larger captures remain safely in the local archive and are not truncated or partially synced. R2/object-storage upload is a separate future extension.
 
 **Credential hygiene:** the previous Worker bearer token was exposed in conversation history and must be considered compromised. Do not configure that value. Rotate the Worker secret before enabling remote sync, then put the replacement in the private local environment. The Worker health endpoint is public; an unauthenticated 401 from ingest is expected.
+
+## Verified dataset readiness snapshot — 2026-12-08
+
+The local `gev-osint-v1` dataset currently contains 44 samples from `noaa-swpc`. All 44 have `label=null`, `label_status=unlabelled`, and `split=unassigned`. All 44 have `published_at` and `retrieved_at`; none has a record-level `event_time`. The dataset manifest therefore correctly assigns no train/validation/test samples. The SWPC source envelope contains a product-level latest timestamp, but that aggregate timestamp is not copied onto every alert row as if it were the event time of each record. No model has been trained from this dataset.
+
+This is a provenance-preserving but not training-ready dataset. To advance it, identify a defensible record-level event-time field or retain the unknown state, then define and independently adjudicate labels with supporting evidence. Do not manufacture event times or infer labels from the same contextual feed.
 
 ## Data semantics and limitations
 

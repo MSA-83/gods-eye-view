@@ -131,6 +131,11 @@ test('construction mounts the route once and neither parses nor fetches', (t) =>
     plugins.filter((plugin) => plugin.name === 'local-receivers-proxy').length,
     1,
   );
+  assert.equal(
+    plugins.filter((plugin) => plugin.name === 'openaq-air-quality').length,
+    1,
+    'OpenAQ must be registered exactly once',
+  );
   const routes = [];
   localReceiversProxy({
     feedsValue: '',
