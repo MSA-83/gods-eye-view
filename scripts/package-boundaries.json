@@ -9637,7 +9637,7 @@
   },
   "live-providers": {
     "exports": [
-      "./server/providers/live"
+      "./server/providers/live",
       "src/ui/rail/panelState.js",
       "src/ui/rail/rangeValue.js",
       "src/ui/rail/rootClass.js",
@@ -14583,7 +14583,10 @@
       "vue",
       "pinia",
       "vue-i18n"
-    "external": []
+    ],
+    "modules": [
+      "src/voice/sessionCommands.js"
+    ]
   },
   "fleet": {
     "exports": ["./fleet"],
