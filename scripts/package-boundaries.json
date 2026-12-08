@@ -100,8 +100,7 @@
       "src/ui/keyGuidance.js",
       "src/ui/layerNames.js",
       "src/ui/statusText.js",
-      "src/ui/unitLabels.js",
-      "src/layers/airQuality/openaq.js"
+      "src/ui/unitLabels.js"
     ]
   },
   "air-quality-source": {
@@ -121,8 +120,7 @@
       "src/layers/airQuality/units.js",
       "src/layers/airQuality/usAqi.js",
       "src/sources/httpBody.js",
-      "src/sources/requestDeadline.js",
-      "src/layers/airQuality/openaq.js"
+      "src/sources/requestDeadline.js"
     ]
   },
   "aircraft-mechanics": {
@@ -3250,8 +3248,7 @@
       "src/data/norwayTrainLines.js",
       "src/layers/transit/categories.js",
       "src/layers/transit/controls.js",
-      "src/maps/labelNames.js",
-      "src/layers/airQuality/openaq.js"
+      "src/maps/labelNames.js"
     ]
   },
   "application-layer-construction": {
@@ -7226,8 +7223,7 @@
       "src/data/norwayTrainLines.js",
       "src/layers/transit/categories.js",
       "src/layers/transit/controls.js",
-      "src/maps/labelNames.js",
-      "src/layers/airQuality/openaq.js"
+      "src/maps/labelNames.js"
     ]
   },
   "application-operations": {
@@ -11155,8 +11151,7 @@
       "src/sources/proxyRows.js",
       "src/sources/reference.js",
       "src/sources/requestDeadline.js",
-      "src/sources/retryAfter.js",
-      "src/layers/airQuality/openaq.js"
+      "src/sources/retryAfter.js"
     ]
   },
   "regional-provider": {
