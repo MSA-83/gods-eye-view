@@ -1,7 +1,11 @@
 import { openAqProxy } from './openAq.js';
 import { airQualityFieldProxy } from './airQualityField.js';
 import { openSkyProxy } from './aircraft/opensky.js';
-import { celestrakProxy, rocketLaunchesProxy, swpcProxy } from './space.js';
+import {
+  amateurSatellitesProxy,
+  celestrakProxy,
+  rocketLaunchesProxy,
+} from './space.js';
 import { issTelemetryProxy } from './space/issTelemetry.js';
 import { ucdpGedProxy } from './conflict/ucdp.js';
 import { tomtomProxy } from './traffic.js';
@@ -71,6 +75,7 @@ function localProviderPlugins({
     ucdpGedProxy(),
     withCount('flights', openSkyProxy()),
     withCount('satellites', celestrakProxy()),
+    amateurSatellitesProxy(),
     issTelemetryProxy(),
     tomtomProxy(),
     withCount('local-firms', firmsProxy()),
