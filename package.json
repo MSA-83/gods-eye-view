@@ -372,7 +372,5 @@
   "overrides": {
     "glob": "^14.0.6",
     "minimatch": "^11.0.9"
-  "optionalDependencies": {
-    "@meri-imperiumi/eccodes-wasm": "^2.48.2"
   }
 }

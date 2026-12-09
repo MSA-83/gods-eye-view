@@ -5,6 +5,7 @@ import {
   amateurSatellitesProxy,
   celestrakProxy,
   rocketLaunchesProxy,
+  swpcProxy,
 } from './space.js';
 import { issTelemetryProxy } from './space/issTelemetry.js';
 import { ucdpGedProxy } from './conflict/ucdp.js';
@@ -69,8 +70,6 @@ function localProviderPlugins({
     return provider;
   }
   return [
-    openSkyProxy(),
-    celestrakProxy(),
     swpcProxy(),
     ucdpGedProxy(),
     withCount('flights', openSkyProxy()),
@@ -105,7 +104,6 @@ function localProviderPlugins({
     windProxy(),
     weatherProxy(),
     cycloneProxy(),
-    openAqProxy(),
     airQualityFieldProxy(),
     airQualityModelProxy(),
     mapillaryProxy(),

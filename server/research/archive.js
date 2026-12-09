@@ -36,8 +36,8 @@ function redactText(value) {
     .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]')
     .replace(/(https?:\/\/)[^/@\s]+@/gi, '$1')
     .replace(
-      /([?&](?:api[_-]?key|access[_-]?token|token|secret|authorization|auth|password|signature|sig|credential|cookie)=)[^&#\s]+/gi,
-      '$1[REDACTED]',
+      /(^|[?&])((?:api[_-]?key|access[_-]?token|token|secret|authorization|auth|password|signature|sig|credential|cookie)=)[^&#\s]+/gi,
+      '$1$2[REDACTED]',
     );
 }
 
@@ -59,12 +59,17 @@ export function createCapture(
   input,
   { now = () => new Date().toISOString() } = {},
 ) {
+  if (
+    input.request != null &&
+    (typeof input.request !== 'object' || Array.isArray(input.request))
+  )
+    throw new TypeError('capture_request_must_be_an_object');
   const payload = redactSecrets(input.payload);
   const serialized = canonicalJson(payload);
   const payloadBytes = Buffer.byteLength(serialized);
   if (payloadBytes > MAX_CAPTURE_BYTES)
     throw new RangeError('capture_payload_too_large');
-  const rawSha256 = createHash('sha256').update(serialized).digest('hex');
+  const payloadSha256 = createHash('sha256').update(serialized).digest('hex');
   const provenance = createProvenanceEnvelope({
     sourceId: input.sourceId,
     sourceUrl: input.sourceUrl,
@@ -73,7 +78,9 @@ export function createCapture(
     sourceType: input.sourceType || 'observation',
     license: input.license,
     attribution: input.attribution,
-    rawSha256,
+    recordId: input.recordId,
+    eventTime: input.eventTime,
+    publishedAt: input.publishedAt,
   });
   return Object.freeze({
     schemaVersion: ARCHIVE_SCHEMA_VERSION,
@@ -87,9 +94,9 @@ export function createCapture(
       attribution: provenance.attribution || null,
     },
     provenance,
-    request: input.request || null,
+    request: input.request == null ? null : redactSecrets(input.request),
     payload,
-    payloadSha256: rawSha256,
+    payloadSha256,
     payloadBytes,
     recordCount: extractRecords(payload).length,
   });
@@ -145,6 +152,16 @@ export async function persistCapture(rootDir, capture) {
       payloadSha256: capture.payloadSha256,
       payloadBytes: capture.payloadBytes,
       recordCount: capture.recordCount,
+      sourceUrl: capture.provenance.sourceUrl,
+      sourceVersion: capture.provenance.sourceVersion || null,
+      sourceType: capture.provenance.sourceType,
+      license: capture.provenance.license || null,
+      attribution: capture.provenance.attribution || null,
+      recordId: capture.provenance.recordId || null,
+      eventTime: capture.provenance.eventTime || null,
+      publishedAt: capture.provenance.publishedAt || null,
+      request: capture.request,
+      schemaVersion: capture.schemaVersion,
     }) + '\n',
     { mode: 0o600 },
   );
@@ -166,13 +183,58 @@ export async function readManifest(rootDir) {
   const rows = [];
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
-    const row = JSON.parse(line);
+    let row;
+    try {
+      row = JSON.parse(line);
+    } catch {
+      throw new TypeError('invalid_manifest_json');
+    }
     if (
+      !row ||
+      typeof row !== 'object' ||
+      Array.isArray(row) ||
       typeof row.path !== 'string' ||
-      !row.path.startsWith('archive/') ||
-      row.path.split('/').includes('..')
+      !/^archive\/[a-z0-9]+(?:-[a-z0-9]+)*\/\d{4}\/(0[1-9]|1[0-2])\/[a-f0-9]{64}\.json$/.test(
+        row.path,
+      ) ||
+      typeof row.sourceId !== 'string' ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.sourceId) ||
+      !/^[a-f0-9]{64}$/.test(row.payloadSha256 || '') ||
+      !Number.isSafeInteger(row.payloadBytes) ||
+      row.payloadBytes < 0 ||
+      !Number.isSafeInteger(row.recordCount) ||
+      row.recordCount < 0 ||
+      typeof row.retrievedAt !== 'string' ||
+      !Number.isFinite(Date.parse(row.retrievedAt)) ||
+      row.path.split('/')[1] !== row.sourceId ||
+      row.path.split('/')[4] !== row.payloadSha256 + '.json'
     ) {
-      throw new TypeError('invalid_manifest_path');
+      throw new TypeError('invalid_manifest_entry');
+    }
+    if (row.schemaVersion != null) {
+      if (
+        row.schemaVersion !== ARCHIVE_SCHEMA_VERSION ||
+        typeof row.sourceUrl !== 'string' ||
+        (row.request != null &&
+          (typeof row.request !== 'object' || Array.isArray(row.request)))
+      )
+        throw new TypeError('invalid_manifest_metadata');
+      try {
+        createProvenanceEnvelope({
+          sourceId: row.sourceId,
+          sourceUrl: row.sourceUrl,
+          retrievedAt: row.retrievedAt,
+          sourceVersion: row.sourceVersion,
+          sourceType: row.sourceType,
+          license: row.license,
+          attribution: row.attribution,
+          recordId: row.recordId,
+          eventTime: row.eventTime,
+          publishedAt: row.publishedAt,
+        });
+      } catch {
+        throw new TypeError('invalid_manifest_metadata');
+      }
     }
     rows.push(row);
   }
@@ -261,23 +323,47 @@ function safeFeatures(record, depth = 0) {
   return output;
 }
 
+function sampleRecordId(record) {
+  const explicit =
+    record?.id ??
+    record?.recordId ??
+    record?.relid ??
+    record?.event_id ??
+    record?.stationId;
+  if (explicit != null && String(explicit).trim()) return String(explicit);
+  const stableRecord = { ...record };
+  delete stableRecord.provenance;
+  return (
+    'sha256:' +
+    createHash('sha256').update(canonicalJson(stableRecord)).digest('hex')
+  );
+}
+
+function recordProvenance(record, capture, recordId) {
+  const inherited = record?.provenance || capture.provenance;
+  return createProvenanceEnvelope({
+    sourceId: inherited.sourceId || capture.provenance.sourceId,
+    sourceUrl: inherited.sourceUrl || capture.provenance.sourceUrl,
+    retrievedAt: inherited.retrievedAt || capture.provenance.retrievedAt,
+    sourceVersion: inherited.sourceVersion || capture.provenance.sourceVersion,
+    sourceType: inherited.sourceType || capture.provenance.sourceType,
+    license: inherited.license || capture.provenance.license,
+    attribution: inherited.attribution || capture.provenance.attribution,
+    recordId,
+    // Never inherit a product-level aggregate timestamp as a row event time.
+    eventTime: eventTimestamp(record, null),
+    publishedAt: publicationTimestamp(record),
+  });
+}
+
 export function buildTrainingSamples(captures) {
   const samples = [];
   for (const capture of captures) {
     const records = extractRecords(capture.payload);
     records.forEach((record, index) => {
-      const recordId = String(
-        record?.id ??
-          record?.recordId ??
-          record?.relid ??
-          record?.event_id ??
-          record?.stationId ??
-          index,
-      );
-      const eventTime = eventTimestamp(
-        record,
-        record?.provenance ? null : capture.provenance.eventTime,
-      );
+      const recordId = sampleRecordId(record);
+      const eventTime = eventTimestamp(record, null);
+      const provenance = recordProvenance(record, capture, recordId);
       const fingerprintRecord = { ...record };
       delete fingerprintRecord.provenance;
       const fingerprint = createHash('sha256')
@@ -301,7 +387,7 @@ export function buildTrainingSamples(captures) {
         label: null,
         label_status: 'unlabelled',
         split: 'unassigned',
-        provenance: record?.provenance || capture.provenance,
+        provenance,
       });
     });
   }
@@ -354,9 +440,22 @@ export async function buildDataset(
   const captures = [];
   for (const row of manifest) {
     const filePath = path.join(rootDir, ...row.path.split('/'));
-    const capture = JSON.parse(await readFile(filePath, 'utf8'));
-    if (capture.payloadSha256 !== row.payloadSha256)
-      throw new Error('archive_manifest_hash_mismatch');
+    let capture;
+    try {
+      capture = JSON.parse(await readFile(filePath, 'utf8'));
+    } catch (error) {
+      if (error.code === 'ENOENT') throw new Error('archive_capture_missing');
+      throw error;
+    }
+    if (
+      capture.schemaVersion !== ARCHIVE_SCHEMA_VERSION ||
+      capture.source?.id !== row.sourceId ||
+      capture.provenance?.retrievedAt !== row.retrievedAt ||
+      capture.payloadBytes !== row.payloadBytes ||
+      capture.recordCount !== row.recordCount ||
+      capture.payloadSha256 !== row.payloadSha256
+    )
+      throw new Error('archive_manifest_capture_mismatch');
     const actual = createHash('sha256')
       .update(canonicalJson(capture.payload))
       .digest('hex');
@@ -376,7 +475,9 @@ export async function buildDataset(
     ]),
   );
   const outputDir = path.join(rootDir, 'datasets', datasetName);
-  await mkdir(outputDir, { recursive: true });
+  await mkdir(path.dirname(outputDir), { recursive: true });
+  // Dataset names are immutable version identifiers; never silently replace one.
+  await mkdir(outputDir, { recursive: false });
   await atomicWrite(path.join(outputDir, 'samples.jsonl'), jsonl);
   const datasetManifest = {
     schemaVersion: 1,
@@ -388,13 +489,33 @@ export async function buildDataset(
     labelStatus: 'unlabelled',
     coordinatePolicy:
       'exact coordinates and geometry excluded from feature rows; retained only in access-controlled raw archive',
-    sourceCaptures: manifest.map(
-      ({ sourceId, payloadSha256, retrievedAt }) => ({
-        sourceId,
-        payloadSha256,
-        retrievedAt,
-      }),
-    ),
+    selection: {
+      policy:
+        'all validated captures in the archive manifest; record extraction via known provider collections',
+      excluded: 'secret-bearing fields and exact coordinate/geometry features',
+    },
+    splitPolicy: {
+      method: 'chronological',
+      proportions: { train: 0.7, validation: 0.15, test: 0.15 },
+      minimumDatedSamples: 20,
+      note: 'No embargo, spatial holdout, source-family grouping or syndicated-record grouping is applied.',
+    },
+    featureSchemaVersion: 1,
+    labelTaxonomyVersion: null,
+    repositoryCommit: process.env.GEV_RESEARCH_GIT_COMMIT || null,
+    sourceCaptures: manifest.map((row) => ({
+      sourceId: row.sourceId,
+      payloadSha256: row.payloadSha256,
+      retrievedAt: row.retrievedAt,
+      sourceUrl: row.sourceUrl || null,
+      sourceVersion: row.sourceVersion || null,
+      sourceType: row.sourceType || null,
+      license: row.license || null,
+      attribution: row.attribution || null,
+      eventTime: row.eventTime || null,
+      publishedAt: row.publishedAt || null,
+      request: row.request || null,
+    })),
   };
   await atomicWrite(
     path.join(outputDir, 'manifest.json'),

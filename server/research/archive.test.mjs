@@ -42,7 +42,8 @@ test('capture redacts secret fields, canonicalizes payload and records a SHA-256
     url: 'https://example.test/data?token=[REDACTED]',
     z: 2,
   });
-  assert.equal(capture.provenance.rawSha256, capture.payloadSha256);
+  assert.equal(capture.provenance.rawSha256, undefined);
+  assert.equal(capture.payloadSha256.length, 64);
   assert.equal(
     capture.payloadBytes,
     Buffer.byteLength(
@@ -212,6 +213,143 @@ test('dataset build verifies archive hashes and emits a reproducible manifest', 
       .trim()
       .split('\n');
     assert.equal(lines.length, 24);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('capture forwards record-level provenance and redacts request metadata', () => {
+  const capture = createCapture({
+    ...base,
+    recordId: 'alert-17',
+    eventTime: '2026-12-07T18:00:00Z',
+    publishedAt: '2026-12-07T18:05:00Z',
+    request: { path: '/feed', query: 'token=hidden', api_key: 'hidden' },
+    payload: { events: [{ id: 'alert-17' }] },
+  });
+  assert.equal(capture.provenance.recordId, 'alert-17');
+  assert.equal(capture.provenance.eventTime, '2026-12-07T18:00:00.000Z');
+  assert.equal(capture.provenance.publishedAt, '2026-12-07T18:05:00.000Z');
+  assert.deepEqual(capture.request, {
+    path: '/feed',
+    query: 'token=[REDACTED]',
+  });
+  assert.equal(capture.provenance.rawSha256, undefined);
+});
+
+test('row provenance never inherits an aggregate product event timestamp', () => {
+  const capture = createCapture({
+    ...base,
+    eventTime: '2026-12-07T20:00:00Z',
+    payload: {
+      sources: {
+        product: {
+          data: [{ id: 'row-1', value: 1 }],
+          provenance: {
+            sourceUrl: 'https://services.swpc.noaa.gov/products/product.json',
+            eventTime: '2026-12-07T19:59:00Z',
+            retrievedAt: '2026-12-07T20:01:00Z',
+          },
+        },
+      },
+    },
+  });
+  const [sample] = buildTrainingSamples([capture]);
+  assert.equal(sample.event_time, null);
+  assert.equal(sample.provenance.eventTime, null);
+  assert.equal(sample.provenance.recordId, 'row-1');
+  assert.equal(
+    sample.provenance.sourceUrl,
+    'https://services.swpc.noaa.gov/products/product.json',
+  );
+});
+
+test('fallback record identity is content-derived and independent of row order', () => {
+  const first = createCapture({
+    ...base,
+    payload: { events: [{ value: 'a' }, { value: 'b' }] },
+  });
+  const second = createCapture({
+    ...base,
+    payload: { events: [{ value: 'b' }, { value: 'a' }] },
+  });
+  const ids = (capture) =>
+    buildTrainingSamples([capture])
+      .map((sample) => sample.source_record_id)
+      .sort();
+  assert.deepEqual(ids(first), ids(second));
+  assert.ok(ids(first).every((id) => id.startsWith('sha256:')));
+});
+
+test('manifest validation rejects malformed entries and missing capture files', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-invalid-manifest-'));
+  try {
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(
+        path.join(root, 'manifest.jsonl'),
+        '{"path":"archive/../escape"}\n',
+      ),
+    );
+    await assert.rejects(readManifest(root), /invalid_manifest_entry/);
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(
+        path.join(root, 'manifest.jsonl'),
+        JSON.stringify({
+          path: 'archive/noaa-swpc/2026/12/' + 'a'.repeat(64) + '.json',
+          sourceId: 'noaa-swpc',
+          retrievedAt: '2026-12-07T20:00:00.000Z',
+          payloadSha256: 'a'.repeat(64),
+          payloadBytes: 2,
+          recordCount: 1,
+          schemaVersion: 1,
+          sourceUrl: 'http://unsafe.example',
+          sourceType: 'context',
+        }) + '\n',
+      ),
+    );
+    await assert.rejects(readManifest(root), /invalid_manifest_metadata/);
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(
+        path.join(root, 'manifest.jsonl'),
+        JSON.stringify({
+          path: 'archive/noaa-swpc/2026/12/' + 'a'.repeat(64) + '.json',
+          sourceId: 'noaa-swpc',
+          retrievedAt: '2026-12-07T20:00:00.000Z',
+          payloadSha256: 'a'.repeat(64),
+          payloadBytes: 2,
+          recordCount: 1,
+        }) + '\n',
+      ),
+    );
+    await assert.rejects(
+      buildDataset(root, 'missing-data'),
+      /archive_capture_missing/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('dataset version names cannot overwrite an existing dataset', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-immutable-dataset-'));
+  try {
+    const capture = createCapture({
+      ...base,
+      payload: { events: [{ id: 'one' }] },
+    });
+    await persistCapture(root, capture);
+    const first = await buildDataset(root, 'immutable-v1');
+    const original = await readFile(
+      path.join(first.outputDir, 'samples.jsonl'),
+      'utf8',
+    );
+    await assert.rejects(buildDataset(root, 'immutable-v1'), {
+      code: 'EEXIST',
+    });
+    assert.equal(
+      await readFile(path.join(first.outputDir, 'samples.jsonl'), 'utf8'),
+      original,
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
