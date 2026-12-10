@@ -1,0 +1,1 @@
+Correct the package-boundary inventory after Street Level image-size parsing moved into the shared `src/data/imageSize.js` module. This is a validation-inventory correction; runtime behavior is unchanged.
