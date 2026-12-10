@@ -11,16 +11,16 @@ This branch is a reviewable reconstruction of the GEV work that diverged across 
 
 ## Integration inputs
 
-| Ref                                        | Commit      | Role                                                                                                                 |
-| ------------------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Ref                                        | Commit      | Role                                                                                                                             |
+| ------------------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `origin/dev`                               | `35bc5ba68` | Development integration base; contains PR #49, the AWS/Cloudflare work, ecCodes support, and later upstream development history. |
-| `origin/main`                              | `496bece95` | Latest main tip fetched and merged into this integration branch for a clean PR base. |
-| `integration/gev-if-v1-2026-12-07`         | `7136f09a1` | Merged into this branch; contains `208aecef0`, `5f20d9be3`, and the Research Archive lineage commit `3d7ad8d42`.     |
-| `recovery/gev-main-after-pr49-2026-12-08`  | `b9f3c9c2f` | Already an ancestor of `origin/dev`; preserved as a named recovery ref.                                              |
-| `recovery/gev-head-2026-12-08`             | `208aecef0` | Recovered worktree tip; ancestor of `7136f09a1`.                                                                     |
-| `recovery/gev-pre-rebase-2026-12-08`       | `5f20d9be3` | Earlier recovery point; ancestor of `208aecef0`.                                                                     |
-| `recovery/gev-research-archive-2026-12-08` | `3d7ad8d42` | Original provenance-aware archive implementation; ancestor of `7136f09a1`.                                           |
-| `recovery/gev-pre-sync-stash-2026-12-08`   | `8bed4949d` | Preserved separately as a stash snapshot; not flattened into this working tree.                                      |
+| `origin/main`                              | `496bece95` | Latest main tip fetched and merged into this integration branch for a clean PR base.                                             |
+| `integration/gev-if-v1-2026-12-07`         | `7136f09a1` | Merged into this branch; contains `208aecef0`, `5f20d9be3`, and the Research Archive lineage commit `3d7ad8d42`.                 |
+| `recovery/gev-main-after-pr49-2026-12-08`  | `b9f3c9c2f` | Already an ancestor of `origin/dev`; preserved as a named recovery ref.                                                          |
+| `recovery/gev-head-2026-12-08`             | `208aecef0` | Recovered worktree tip; ancestor of `7136f09a1`.                                                                                 |
+| `recovery/gev-pre-rebase-2026-12-08`       | `5f20d9be3` | Earlier recovery point; ancestor of `208aecef0`.                                                                                 |
+| `recovery/gev-research-archive-2026-12-08` | `3d7ad8d42` | Original provenance-aware archive implementation; ancestor of `7136f09a1`.                                                       |
+| `recovery/gev-pre-sync-stash-2026-12-08`   | `8bed4949d` | Preserved separately as a stash snapshot; not flattened into this working tree.                                                  |
 
 Other local and remote refs, including `origin/deps`, `origin/ops/aws-cloudflare-deployment-2026-12-07`, and `origin/fix/termux-optional-eccodes`, remain in the shared Git object database and the verified recovery bundle. A single working tree cannot represent conflicting versions of the same path; those refs are retained rather than discarded.
 
@@ -63,7 +63,7 @@ Other local and remote refs, including `origin/deps`, `origin/ops/aws-cloudflare
 
 - Local merge commits: `e476e8fb20468ac5862775b2c27d0fe91655c930` (recovered GEV-IF/research integration) and `f04dc1d46b53e38b9b66d9d5f1d50bab85431470` (latest main sync).
 - Branch `recovery/gev-complete-2026-12-10` was pushed to `origin` without force.
-- Draft PR [#54](https://github.com/MSA-83/gods-eye-view/pull/54) was opened against `main` (87 commits, 311 files); GitHub Actions CI is queued.
+- Draft PR [#54](https://github.com/MSA-83/gods-eye-view/pull/54) is open against `main` (88 commits, 300 changed files at the latest comparison). GitHub Actions CI run `48437070022` was in progress at the last check; consult the PR for the current result.
 - No AWS or Cloudflare resources, credentials, DNS, Workers, or deployments were changed.
 - The pre-sync stash was not applied to the integration tree; it remains preserved as a separate ref and in the recovery bundle.
 - `origin/main` was merged after fetching its current tip. The merged `package.json` retains ecCodes as an optional dependency; the lockfile dependency, devDependency, optionalDependency and engine inventories now match.
@@ -74,4 +74,4 @@ A verified bundle and state patches are stored outside this worktree at:
 
 `~/gev-recovery-preservation-2026-12-10/`
 
-The original pre-integration bundle and the first 31-ref recovery bundle remain retained. A fresh all-refs bundle will be generated after the final documentation commit so it includes both merge commits and the pushed PR branch; the final hash will be recorded in the handoff.
+The original pre-integration bundle and first 31-ref recovery bundle remain retained. The final all-refs bundle is `~/gev-recovery-preservation-2026-12-10/all-refs-final-pr54.bundle`; it was generated after the current documentation commit, verified with `git bundle verify`, and contains 32 refs including the pushed integration branch and original recovery/stash refs. Its SHA-256 is recorded in the final handoff.
