@@ -74,4 +74,4 @@ A verified bundle and state patches are stored outside this worktree at:
 
 `~/gev-recovery-preservation-2026-12-10/`
 
-The original pre-integration bundle and first 31-ref recovery bundle remain retained. The final all-refs bundle is `~/gev-recovery-preservation-2026-12-10/all-refs-final-pr54.bundle`; it was generated after the current documentation commit, verified with `git bundle verify`, and contains 32 refs including the pushed integration branch and original recovery/stash refs. Its SHA-256 is recorded in the final handoff.
+The original pre-integration bundle and first 31-ref recovery bundle remain retained. A final all-refs bundle is stored in `~/gev-recovery-preservation-2026-12-10/`; it is generated after the last repository commit, verified with `git bundle verify`, and contains the current integration branch, original recovery refs, remote refs, and stash. The exact filename and SHA-256 are recorded in the final handoff.
