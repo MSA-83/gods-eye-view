@@ -45,7 +45,7 @@ Other local and remote refs, including `origin/deps`, `origin/ops/aws-cloudflare
 - `package.json`, `package-lock.json`, and `scripts/package-boundaries.json`: JSON parsing passed.
 - Package export inventory after syncing main: 227 declared exports, 227 boundary exports, no missing or duplicate exports.
 - Root package/lock dependency and engine comparison: passed.
-- `git diff --check` and `git diff --cached --check`: passed before the final staging/commit; rerun after staging.
+- Repository formatting check: initially identified two files (`scripts/package-boundaries.json`, `server/providers/wind/decode.js`); both were formatted, and `node scripts/format.mjs --check` now passes.
 - `node --check` on the changed provider registry and composition test: passed.
 - Changed-test validation: 51 test files were exercised with the repository Vue/catalog loaders. 50 files completed successfully. `src/ui/contextPanel.test.mjs` exhausted the Termux V8 heap: 422 tests passed and 4 were skipped before process-level OOM, including on an isolated run with a 3 GB heap. This is a device memory ceiling; GitHub CI must provide the final full validation.
 - `git fsck --unreachable --no-reflogs --no-progress --no-dangling`: zero unreachable commits found.
@@ -61,8 +61,9 @@ Other local and remote refs, including `origin/deps`, `origin/ops/aws-cloudflare
 
 ## Explicitly not done
 
-- No commit or push was created.
-- No GitHub PR was opened and no branch protection was changed.
+- Local merge commits: `e476e8fb20468ac5862775b2c27d0fe91655c930` (recovered GEV-IF/research integration) and `f04dc1d46b53e38b9b66d9d5f1d50bab85431470` (latest main sync).
+- Branch `recovery/gev-complete-2026-12-10` was pushed to `origin` without force.
+- Draft PR [#54](https://github.com/MSA-83/gods-eye-view/pull/54) was opened against `main` (87 commits, 311 files); GitHub Actions CI is queued.
 - No AWS or Cloudflare resources, credentials, DNS, Workers, or deployments were changed.
 - The pre-sync stash was not applied to the integration tree; it remains preserved as a separate ref and in the recovery bundle.
 - `origin/main` was merged after fetching its current tip. The merged `package.json` retains ecCodes as an optional dependency; the lockfile dependency, devDependency, optionalDependency and engine inventories now match.
@@ -73,4 +74,4 @@ A verified bundle and state patches are stored outside this worktree at:
 
 `~/gev-recovery-preservation-2026-12-10/`
 
-The updated bundle contains 31 refs, including this integration branch ref and all original local/remote refs. It was verified with `git bundle verify`; the current staged merge, unstaged edits, untracked manifest, and `MERGE_HEAD` were separately captured as integration patches and metadata. The earlier pre-integration bundle is also retained.
+The original pre-integration bundle and the first 31-ref recovery bundle remain retained. A fresh all-refs bundle will be generated after the final documentation commit so it includes both merge commits and the pushed PR branch; the final hash will be recorded in the handoff.

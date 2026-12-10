@@ -1,8 +1,6 @@
 {
   "agent-world-packet": {
-    "exports": [
-      "./agent/world-packet"
-    ],
+    "exports": ["./agent/world-packet"],
     "external": [],
     "modules": [
       "src/agent/worldPacket.js",
@@ -28,12 +26,8 @@
     ]
   },
   "air-quality": {
-    "exports": [
-      "./layers/air-quality"
-    ],
-    "external": [
-      "cesium"
-    ],
+    "exports": ["./layers/air-quality"],
+    "external": ["cesium"],
     "modules": [
       "src/data/ambientLabelOverlay.js",
       "src/data/analystRecordLimit.js",
@@ -93,9 +87,7 @@
     ]
   },
   "air-quality-source": {
-    "exports": [
-      "./layers/air-quality/source"
-    ],
+    "exports": ["./layers/air-quality/source"],
     "external": [],
     "modules": [
       "src/data/ambientLabelOverlay.js",
@@ -113,13 +105,8 @@
     ]
   },
   "alpr-source": {
-    "exports": [
-      "./layers/alpr/source"
-    ],
-    "external": [
-      "@mapbox/vector-tile",
-      "pbf"
-    ],
+    "exports": ["./layers/alpr/source"],
+    "external": ["@mapbox/vector-tile", "pbf"],
     "modules": [
       "src/data/displayText.js",
       "src/data/tileBudget.js",
@@ -138,16 +125,8 @@
     ]
   },
   "application": {
-    "exports": [
-      "./application"
-    ],
-    "external": [
-      "@mapbox/vector-tile",
-      "pbf",
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ],
+    "exports": ["./application"],
+    "external": ["@mapbox/vector-tile", "pbf", "pinia", "vue", "vue-i18n"],
     "modules": [
       "src/ui/omnibarWorkflows.js",
       "src/ui/stores/runs.js",
@@ -603,9 +582,7 @@
     ]
   },
   "adsb-lol-source": {
-    "exports": [
-      "./sources/adsb-lol"
-    ],
+    "exports": ["./sources/adsb-lol"],
     "external": [],
     "modules": [
       "src/data/adsbLolFallback.js",
@@ -614,18 +591,12 @@
     ]
   },
   "application-catalog": {
-    "exports": [
-      "./application/catalog"
-    ],
+    "exports": ["./application/catalog"],
     "external": [],
-    "modules": [
-      "src/app/catalog.js"
-    ]
+    "modules": ["src/app/catalog.js"]
   },
   "application-layer-construction": {
-    "exports": [
-      "./application/layers"
-    ],
+    "exports": ["./application/layers"],
     "external": [
       "@jtarrio/signals",
       "@jtarrio/webrtlsdr",
@@ -1591,12 +1562,8 @@
     ]
   },
   "aircraft-mechanics": {
-    "exports": [
-      "./aircraft"
-    ],
-    "external": [
-      "cesium"
-    ],
+    "exports": ["./aircraft"],
+    "external": ["cesium"],
     "modules": [
       "src/browserStorage.js",
       "src/data/aircraftClass.js",
@@ -1636,15 +1603,8 @@
     ]
   },
   "alpr-cameras": {
-    "exports": [
-      "./layers/alpr"
-    ],
-    "external": [
-      "@mapbox/vector-tile",
-      "cesium",
-      "kdbush",
-      "pbf"
-    ],
+    "exports": ["./layers/alpr"],
+    "external": ["@mapbox/vector-tile", "cesium", "kdbush", "pbf"],
     "modules": [
       "src/data/detectionCohort.js",
       "src/data/detectionOcclusion.js",
@@ -3403,9 +3363,7 @@
     ]
   },
   "application-operations": {
-    "exports": [
-      "./application/operations"
-    ],
+    "exports": ["./application/operations"],
     "external": [
       "@mapbox/vector-tile",
       "cesium",
@@ -3564,9 +3522,7 @@
     ]
   },
   "awareness-layer": {
-    "exports": [
-      "./layers/awareness"
-    ],
+    "exports": ["./layers/awareness"],
     "modules": [
       "src/awarenessEcho.js",
       "src/cockpitMath.js",
@@ -3652,15 +3608,10 @@
       "src/ui/unitLabels.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "bikeshare-layer": {
-    "exports": [
-      "./layers/bikeshare"
-    ],
+    "exports": ["./layers/bikeshare"],
     "modules": [
       "src/data/approxDistance.js",
       "src/data/contactPlayback.js",
@@ -3725,23 +3676,15 @@
       "src/styles/styleStages.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium"
-    ]
+    "external": ["cesium"]
   },
   "bikeshare-source": {
-    "exports": [
-      "./layers/bikeshare/source"
-    ],
+    "exports": ["./layers/bikeshare/source"],
     "external": [],
-    "modules": [
-      "src/layers/bikeshare/source.js"
-    ]
+    "modules": ["src/layers/bikeshare/source.js"]
   },
   "bundled-cables": {
-    "exports": [
-      "./sources/bundled-cables"
-    ],
+    "exports": ["./sources/bundled-cables"],
     "modules": [
       "src/data/local_data/telegeography_submarine_cables/cable-geo.json",
       "src/data/local_data/telegeography_submarine_cables/landing-point-geo.json",
@@ -3750,9 +3693,7 @@
     "external": []
   },
   "cctv-controls": {
-    "exports": [
-      "./ui/cctv"
-    ],
+    "exports": ["./ui/cctv"],
     "modules": [
       "src/data/cctvCalibrationWords.js",
       "src/data/headingDegrees.js",
@@ -3799,17 +3740,10 @@
       "src/ui/views/panels/QuebecCctvOverlay.vue",
       "src/ui/vueRuntime.js"
     ],
-    "external": [
-      "cesium",
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ]
+    "external": ["cesium", "pinia", "vue", "vue-i18n"]
   },
   "cctv-layer": {
-    "exports": [
-      "./layers/cctv"
-    ],
+    "exports": ["./layers/cctv"],
     "modules": [
       "src/browserStorage.js",
       "src/data/aircraftRecession.js",
@@ -3953,19 +3887,11 @@
       "src/render/cesium/northLockGuard.js",
       "src/render/cesium/globePreload.js"
     ],
-    "external": [
-      "@mapbox/vector-tile",
-      "cesium",
-      "hls.js",
-      "kdbush",
-      "pbf"
-    ]
+    "external": ["@mapbox/vector-tile", "cesium", "hls.js", "kdbush", "pbf"]
   },
   "cctv-provider": {
     "runtime": "node",
-    "exports": [
-      "./server/providers/cctv"
-    ],
+    "exports": ["./server/providers/cctv"],
     "modules": [
       "server/providers/cctv.js",
       "server/providers/cctv/cap.js",
@@ -4284,35 +4210,20 @@
       "src/sources/httpBody.js",
       "src/sources/rateLimit.js"
     ],
-    "external": [
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ]
+    "external": ["pinia", "vue", "vue-i18n"]
   },
   "cctv-source": {
-    "exports": [
-      "./layers/cctv/source"
-    ],
+    "exports": ["./layers/cctv/source"],
     "external": [],
-    "modules": [
-      "src/layers/cctv/source.js",
-      "src/layers/cctv/sourcePolicy.js"
-    ]
+    "modules": ["src/layers/cctv/source.js", "src/layers/cctv/sourcePolicy.js"]
   },
   "cctv-types-source": {
-    "exports": [
-      "./sources/cctv-types"
-    ],
+    "exports": ["./sources/cctv-types"],
     "external": [],
-    "modules": [
-      "src/sources/cctvTypes.js"
-    ]
+    "modules": ["src/sources/cctvTypes.js"]
   },
   "civil-flight-ingestion": {
-    "exports": [
-      "./layers/flights/ingestion"
-    ],
+    "exports": ["./layers/flights/ingestion"],
     "external": [],
     "modules": [
       "src/data/approxDistance.js",
@@ -4321,9 +4232,7 @@
     ]
   },
   "civil-flight-records": {
-    "exports": [
-      "./layers/flights/records"
-    ],
+    "exports": ["./layers/flights/records"],
     "external": [],
     "modules": [
       "src/data/aircraftClass.js",
@@ -4345,13 +4254,8 @@
     ]
   },
   "civil-flights": {
-    "exports": [
-      "./layers/flights"
-    ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ],
+    "exports": ["./layers/flights"],
+    "external": ["cesium", "kdbush"],
     "modules": [
       "src/cyberSonar.js",
       "src/data/aircraftClass.js",
@@ -4686,25 +4590,15 @@
       "src/ui/unitLabels.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "context-card": {
-    "exports": [
-      "./ui/context/card"
-    ],
+    "exports": ["./ui/context/card"],
     "external": [],
-    "modules": [
-      "src/ui/contextCard.js"
-    ]
+    "modules": ["src/ui/contextCard.js"]
   },
   "context-controls": {
-    "exports": [
-      "./ui/context",
-      "./ui/context/policy"
-    ],
+    "exports": ["./ui/context", "./ui/context/policy"],
     "modules": [
       "src/contextModePolicy.js",
       "src/i18n/index.js",
@@ -4739,21 +4633,13 @@
     "external": []
   },
   "copernicus-stac-source": {
-    "exports": [
-      "./sources/copernicus-stac"
-    ],
-    "modules": [
-      "src/sources/copernicusStac.js"
-    ],
+    "exports": ["./sources/copernicus-stac"],
+    "modules": ["src/sources/copernicusStac.js"],
     "external": []
   },
   "directions-layer": {
-    "exports": [
-      "./layers/directions"
-    ],
-    "external": [
-      "cesium"
-    ],
+    "exports": ["./layers/directions"],
+    "external": ["cesium"],
     "modules": [
       "src/data/distanceFormat.js",
       "src/data/inputOwnership.js",
@@ -4805,19 +4691,12 @@
     ]
   },
   "directions-source": {
-    "exports": [
-      "./layers/directions/source"
-    ],
+    "exports": ["./layers/directions/source"],
     "external": [],
-    "modules": [
-      "src/i18n/marker.js",
-      "src/layers/directions/source.js"
-    ]
+    "modules": ["src/i18n/marker.js", "src/layers/directions/source.js"]
   },
   "director": {
-    "exports": [
-      "./director"
-    ],
+    "exports": ["./director"],
     "external": [],
     "modules": [
       "src/director/authoring.js",
@@ -4844,23 +4723,13 @@
     ]
   },
   "display-controls": {
-    "exports": [
-      "./ui/display"
-    ],
+    "exports": ["./ui/display"],
     "external": [],
-    "modules": [
-      "src/ui/displayControls.js"
-    ]
+    "modules": ["src/ui/displayControls.js"]
   },
   "display-groups": {
-    "exports": [
-      "./ui/display/groups"
-    ],
-    "external": [
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ],
+    "exports": ["./ui/display/groups"],
+    "external": ["pinia", "vue", "vue-i18n"],
     "modules": [
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -4887,12 +4756,8 @@
     ]
   },
   "drone-airspace": {
-    "exports": [
-      "./layers/drone-airspace"
-    ],
-    "external": [
-      "cesium"
-    ],
+    "exports": ["./layers/drone-airspace"],
+    "external": ["cesium"],
     "modules": [
       "src/data/analystRecordLimit.js",
       "src/data/contextGeometry.js",
@@ -4938,9 +4803,7 @@
     ]
   },
   "earthquakes": {
-    "exports": [
-      "./layers/earthquakes"
-    ],
+    "exports": ["./layers/earthquakes"],
     "modules": [
       "src/data/ambientLabelOverlay.js",
       "src/data/analystRecordLimit.js",
@@ -4967,14 +4830,10 @@
       "src/data/spatialHierarchy.js",
       "src/data/spriteOrder.js"
     ],
-    "external": [
-      "cesium"
-    ]
+    "external": ["cesium"]
   },
   "earthquakes-source": {
-    "exports": [
-      "./layers/earthquakes/source"
-    ],
+    "exports": ["./layers/earthquakes/source"],
     "external": [],
     "modules": [
       "src/layers/earthquakes/records.js",
@@ -4982,18 +4841,12 @@
     ]
   },
   "entity-records": {
-    "exports": [
-      "./data/entity-records"
-    ],
+    "exports": ["./data/entity-records"],
     "external": [],
-    "modules": [
-      "src/data/entityRecords.js"
-    ]
+    "modules": ["src/data/entityRecords.js"]
   },
   "fire-layer": {
-    "exports": [
-      "./layers/firms"
-    ],
+    "exports": ["./layers/firms"],
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/analystRecordLimit.js",
@@ -5109,25 +4962,16 @@
       "src/i18n/marker.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "firms-csv": {
-    "exports": [
-      "./sources/firms-csv"
-    ],
-    "modules": [
-      "src/data/firmsCsv.js"
-    ],
+    "exports": ["./sources/firms-csv"],
+    "modules": ["src/data/firmsCsv.js"],
     "external": []
   },
   "firms-provider": {
     "runtime": "node",
-    "exports": [
-      "./server/providers/firms"
-    ],
+    "exports": ["./server/providers/firms"],
     "modules": [
       "server/providers/common/compress.js",
       "server/providers/common/http.js",
@@ -5139,19 +4983,13 @@
     "external": []
   },
   "firms-source": {
-    "exports": [
-      "./layers/firms/source"
-    ],
+    "exports": ["./layers/firms/source"],
     "external": [],
-    "modules": [
-      "src/layers/firms/source.js"
-    ]
+    "modules": ["src/layers/firms/source.js"]
   },
   "gbfs-provider": {
     "runtime": "node",
-    "exports": [
-      "./server/providers/gbfs"
-    ],
+    "exports": ["./server/providers/gbfs"],
     "modules": [
       "server/providers/common/http.js",
       "server/providers/common/rate-limit.js",
@@ -5165,18 +5003,12 @@
     "external": []
   },
   "gbfs-source": {
-    "exports": [
-      "./sources/gbfs"
-    ],
-    "modules": [
-      "src/data/gbfsSource.js"
-    ],
+    "exports": ["./sources/gbfs"],
+    "modules": ["src/data/gbfsSource.js"],
     "external": []
   },
   "geo": {
-    "exports": [
-      "./geo"
-    ],
+    "exports": ["./geo"],
     "external": [],
     "modules": [
       "src/geo/celestial.js",
@@ -5211,13 +5043,8 @@
     "external": []
   },
   "ghostmaps": {
-    "exports": [
-      "./layers/ghostmaps"
-    ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ],
+    "exports": ["./layers/ghostmaps"],
+    "external": ["cesium", "kdbush"],
     "modules": [
       "src/browserStorage.js",
       "src/data/aircraftRecession.js",
@@ -5323,9 +5150,7 @@
     ]
   },
   "ghostmaps-source": {
-    "exports": [
-      "./layers/ghostmaps/source"
-    ],
+    "exports": ["./layers/ghostmaps/source"],
     "external": [],
     "modules": [
       "src/i18n/marker.js",
@@ -5335,13 +5160,8 @@
     ]
   },
   "gnss": {
-    "exports": [
-      "./layers/gnss"
-    ],
-    "external": [
-      "cesium",
-      "h3-js"
-    ],
+    "exports": ["./layers/gnss"],
+    "external": ["cesium", "h3-js"],
     "modules": [
       "src/data/contextGeometry.js",
       "src/data/insertRanked.js",
@@ -5380,9 +5200,7 @@
     ]
   },
   "gnss-source": {
-    "exports": [
-      "./layers/gnss/source"
-    ],
+    "exports": ["./layers/gnss/source"],
     "external": [],
     "modules": [
       "src/i18n/marker.js",
@@ -5392,9 +5210,7 @@
     ]
   },
   "heights": {
-    "exports": [
-      "./queries/heights"
-    ],
+    "exports": ["./queries/heights"],
     "external": [],
     "modules": [
       "src/geo/ellipsoid.js",
@@ -5404,9 +5220,7 @@
     ]
   },
   "i18n": {
-    "exports": [
-      "./i18n"
-    ],
+    "exports": ["./i18n"],
     "modules": [
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -5434,10 +5248,7 @@
       "./infrastructure/geojson",
       "./infrastructure/lod"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ],
+    "external": ["cesium", "kdbush"],
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/analystRecordLimit.js",
@@ -5515,12 +5326,8 @@
     ]
   },
   "input": {
-    "exports": [
-      "./input"
-    ],
-    "external": [
-      "cesium"
-    ],
+    "exports": ["./input"],
+    "external": ["cesium"],
     "modules": [
       "src/data/inputOwnership.js",
       "src/data/pickRegistry.js",
@@ -5547,9 +5354,7 @@
     ]
   },
   "installations-layer": {
-    "exports": [
-      "./layers/installations"
-    ],
+    "exports": ["./layers/installations"],
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/analystRecordLimit.js",
@@ -5673,21 +5478,11 @@
       "src/data/spatialHierarchy.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "@mapbox/vector-tile",
-      "cesium",
-      "kdbush",
-      "pbf"
-    ]
+    "external": ["@mapbox/vector-tile", "cesium", "kdbush", "pbf"]
   },
   "installations-source": {
-    "exports": [
-      "./layers/installations/source"
-    ],
-    "external": [
-      "@mapbox/vector-tile",
-      "pbf"
-    ],
+    "exports": ["./layers/installations/source"],
+    "external": ["@mapbox/vector-tile", "pbf"],
     "modules": [
       "src/data/bundledJson.js",
       "src/data/installationNames.js",
@@ -5712,9 +5507,7 @@
     ]
   },
   "launches-layer": {
-    "exports": [
-      "./layers/launches"
-    ],
+    "exports": ["./layers/launches"],
     "modules": [
       "src/cyberSonar.js",
       "src/data/aircraftRecession.js",
@@ -5824,24 +5617,15 @@
       "src/time/worldClock.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "launches-source": {
-    "exports": [
-      "./layers/launches/source"
-    ],
+    "exports": ["./layers/launches/source"],
     "external": [],
-    "modules": [
-      "src/layers/launches/source.js"
-    ]
+    "modules": ["src/layers/launches/source.js"]
   },
   "layer-lifecycle": {
-    "exports": [
-      "./data/lifecycle"
-    ],
+    "exports": ["./data/lifecycle"],
     "external": [],
     "modules": [
       "src/data/cameraArrival.js",
@@ -5850,10 +5634,7 @@
     ]
   },
   "layer-panel": {
-    "exports": [
-      "./ui/layers",
-      "./ui/layers/feedback"
-    ],
+    "exports": ["./ui/layers", "./ui/layers/feedback"],
     "modules": [
       "src/data/archiveSatellites.js",
       "src/data/feedState.js",
@@ -5928,18 +5709,11 @@
       "src/ui/unitLabels.js",
       "src/ui/contextNearby.js"
     ],
-    "external": [
-      "vue"
-    ]
+    "external": ["vue"]
   },
   "library-proxy": {
-    "exports": [
-      "./sources/library"
-    ],
-    "external": [
-      "fzstd",
-      "hyparquet"
-    ],
+    "exports": ["./sources/library"],
+    "external": ["fzstd", "hyparquet"],
     "modules": [
       "src/data/libraryLayerIds.js",
       "src/i18n/marker.js",
@@ -6052,9 +5826,7 @@
     ]
   },
   "live-observations": {
-    "exports": [
-      "./sources/live"
-    ],
+    "exports": ["./sources/live"],
     "external": [],
     "modules": [
       "src/data/aircraftEmergency.js",
@@ -6074,9 +5846,7 @@
   },
   "live-providers": {
     "runtime": "node",
-    "exports": [
-      "./server/providers/live"
-    ],
+    "exports": ["./server/providers/live"],
     "modules": [
       "server/providers/acartia.js",
       "server/providers/aircraft/adsb-lol.js",
@@ -6113,14 +5883,10 @@
       "src/sources/rateLimit.js",
       "src/sources/retryAfter.js"
     ],
-    "external": [
-      "ws"
-    ]
+    "external": ["ws"]
   },
   "location-controls": {
-    "exports": [
-      "./ui/location"
-    ],
+    "exports": ["./ui/location"],
     "modules": [
       "src/app/stateChannel.js",
       "src/i18n/index.js",
@@ -6147,9 +5913,7 @@
     "external": []
   },
   "map-feature-source": {
-    "exports": [
-      "./sources/map-features"
-    ],
+    "exports": ["./sources/map-features"],
     "external": [],
     "modules": [
       "src/data/approxDistance.js",
@@ -6163,9 +5927,7 @@
     ]
   },
   "map-source-controls": {
-    "exports": [
-      "./ui/maps"
-    ],
+    "exports": ["./ui/maps"],
     "modules": [
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -6193,13 +5955,8 @@
     "external": []
   },
   "mapillary-provider": {
-    "exports": [
-      "./server/providers/mapillary"
-    ],
-    "external": [
-      "@mapbox/vector-tile",
-      "pbf"
-    ],
+    "exports": ["./server/providers/mapillary"],
+    "external": ["@mapbox/vector-tile", "pbf"],
     "modules": [
       "server/providers/common/http.js",
       "server/providers/common/rate-limit.js",
@@ -6339,17 +6096,10 @@
       "src/render/cesium/northLockGuard.js",
       "src/render/cesium/globePreload.js"
     ],
-    "external": [
-      "@mapbox/vector-tile",
-      "cesium",
-      "kdbush",
-      "pbf"
-    ]
+    "external": ["@mapbox/vector-tile", "cesium", "kdbush", "pbf"]
   },
   "military-flight-ingestion": {
-    "exports": [
-      "./layers/military/ingestion"
-    ],
+    "exports": ["./layers/military/ingestion"],
     "external": [],
     "modules": [
       "src/i18n/marker.js",
@@ -6359,9 +6109,7 @@
     ]
   },
   "military-flight-records": {
-    "exports": [
-      "./layers/military/records"
-    ],
+    "exports": ["./layers/military/records"],
     "external": [],
     "modules": [
       "src/data/aircraftClass.js",
@@ -6379,9 +6127,7 @@
     ]
   },
   "military-flights": {
-    "exports": [
-      "./layers/military"
-    ],
+    "exports": ["./layers/military"],
     "modules": [
       "src/cyberSonar.js",
       "src/data/aircraftClass.js",
@@ -6555,15 +6301,10 @@
       "src/data/selectionSlide.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "military-installations-provider": {
-    "exports": [
-      "./server/providers/military-installations"
-    ],
+    "exports": ["./server/providers/military-installations"],
     "external": [],
     "modules": [
       "server/providers/common/http.js",
@@ -6585,9 +6326,7 @@
     "runtime": "node"
   },
   "news-provider": {
-    "exports": [
-      "./server/providers/news"
-    ],
+    "exports": ["./server/providers/news"],
     "external": [],
     "modules": [
       "server/providers/common/http.js",
@@ -6617,9 +6356,7 @@
     "runtime": "node"
   },
   "news-source": {
-    "exports": [
-      "./layers/news/source"
-    ],
+    "exports": ["./layers/news/source"],
     "external": [],
     "modules": [
       "src/i18n/marker.js",
@@ -6632,9 +6369,7 @@
     ]
   },
   "nominatim-outlines": {
-    "exports": [
-      "./sources/nominatim-outlines"
-    ],
+    "exports": ["./sources/nominatim-outlines"],
     "modules": [
       "src/i18n/marker.js",
       "src/sources/httpBody.js",
@@ -6644,9 +6379,7 @@
     "external": []
   },
   "nominatim-provider": {
-    "exports": [
-      "./search/nominatim"
-    ],
+    "exports": ["./search/nominatim"],
     "external": [],
     "modules": [
       "src/data/regionalModel.js",
@@ -6663,9 +6396,7 @@
     ]
   },
   "nominatim-source": {
-    "exports": [
-      "./sources/nominatim"
-    ],
+    "exports": ["./sources/nominatim"],
     "external": [],
     "modules": [
       "src/data/regionalModel.js",
@@ -6679,9 +6410,7 @@
     ]
   },
   "openai-provider": {
-    "exports": [
-      "./server/providers/openai"
-    ],
+    "exports": ["./server/providers/openai"],
     "external": [],
     "modules": [
       "build/allowedHosts.js",
@@ -6729,9 +6458,7 @@
     "runtime": "node"
   },
   "osm-feature-query": {
-    "exports": [
-      "./sources/osm-feature-query"
-    ],
+    "exports": ["./sources/osm-feature-query"],
     "modules": [
       "server/providers/overpass/osmFeatures.js",
       "src/data/osmPresets.js"
@@ -6739,27 +6466,17 @@
     "external": []
   },
   "osm-feature-search": {
-    "exports": [
-      "./sources/osm-features"
-    ],
-    "modules": [
-      "src/sources/osmFeatures.js"
-    ],
+    "exports": ["./sources/osm-features"],
+    "modules": ["src/sources/osmFeatures.js"],
     "external": []
   },
   "overpass-lexer": {
-    "exports": [
-      "./sources/overpass"
-    ],
+    "exports": ["./sources/overpass"],
     "external": [],
-    "modules": [
-      "src/sources/overpass.js"
-    ]
+    "modules": ["src/sources/overpass.js"]
   },
   "overpass-provider": {
-    "exports": [
-      "./server/providers/overpass"
-    ],
+    "exports": ["./server/providers/overpass"],
     "external": [],
     "modules": [
       "server/providers/common/boundedCache.js",
@@ -6792,18 +6509,12 @@
     "runtime": "node"
   },
   "panel-disclosure": {
-    "exports": [
-      "./ui/panels"
-    ],
+    "exports": ["./ui/panels"],
     "external": [],
-    "modules": [
-      "src/ui/panelDisclosure.js"
-    ]
+    "modules": ["src/ui/panelDisclosure.js"]
   },
   "panel-rail-layout": {
-    "exports": [
-      "./ui/layout"
-    ],
+    "exports": ["./ui/layout"],
     "external": [],
     "modules": [
       "src/panelStackLayout.js",
@@ -6816,12 +6527,8 @@
     ]
   },
   "perimeters": {
-    "exports": [
-      "./layers/perimeters"
-    ],
-    "external": [
-      "cesium"
-    ],
+    "exports": ["./layers/perimeters"],
+    "external": ["cesium"],
     "modules": [
       "src/data/ageFormat.js",
       "src/data/analystRecordLimit.js",
@@ -6883,19 +6590,12 @@
     ]
   },
   "perimeters-records": {
-    "exports": [
-      "./layers/perimeters/records"
-    ],
+    "exports": ["./layers/perimeters/records"],
     "external": [],
-    "modules": [
-      "src/i18n/marker.js",
-      "src/layers/perimeters/records.js"
-    ]
+    "modules": ["src/i18n/marker.js", "src/layers/perimeters/records.js"]
   },
   "perimeters-source": {
-    "exports": [
-      "./layers/perimeters/source"
-    ],
+    "exports": ["./layers/perimeters/source"],
     "external": [],
     "modules": [
       "src/i18n/marker.js",
@@ -6906,9 +6606,7 @@
     ]
   },
   "place-payloads": {
-    "exports": [
-      "./sources/places"
-    ],
+    "exports": ["./sources/places"],
     "external": [],
     "modules": [
       "src/data/approxDistance.js",
@@ -6919,9 +6617,7 @@
   },
   "place-providers": {
     "runtime": "node",
-    "exports": [
-      "./server/providers/places"
-    ],
+    "exports": ["./server/providers/places"],
     "modules": [
       "server/providers/common/geo.js",
       "server/providers/common/http.js",
@@ -6944,9 +6640,7 @@
     "external": []
   },
   "place-search": {
-    "exports": [
-      "./search"
-    ],
+    "exports": ["./search"],
     "external": [],
     "modules": [
       "src/data/bundledJson.js",
@@ -6982,19 +6676,12 @@
     ]
   },
   "planespotters-source": {
-    "exports": [
-      "./sources/planespotters"
-    ],
-    "modules": [
-      "src/data/photoUrl.js",
-      "src/data/planespottersPhoto.js"
-    ],
+    "exports": ["./sources/planespotters"],
+    "modules": ["src/data/photoUrl.js", "src/data/planespottersPhoto.js"],
     "external": []
   },
   "radio-browser-source": {
-    "exports": [
-      "./sources/radio-browser"
-    ],
+    "exports": ["./sources/radio-browser"],
     "external": [],
     "modules": [
       "src/data/radioCountry.js",
@@ -7003,9 +6690,7 @@
     ]
   },
   "radio-controls": {
-    "exports": [
-      "./ui/radio"
-    ],
+    "exports": ["./ui/radio"],
     "modules": [
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -7034,16 +6719,10 @@
       "src/ui/stores/radio.js",
       "src/ui/vueRuntime.js"
     ],
-    "external": [
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ]
+    "external": ["pinia", "vue", "vue-i18n"]
   },
   "radio-layer": {
-    "exports": [
-      "./layers/radio"
-    ],
+    "exports": ["./layers/radio"],
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/detectionOcclusion.js",
@@ -7163,15 +6842,10 @@
       "src/ui/radioTunerModel.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "radio-provider": {
-    "exports": [
-      "./server/providers/radio"
-    ],
+    "exports": ["./server/providers/radio"],
     "external": [],
     "modules": [
       "server/providers/common/http.js",
@@ -7189,31 +6863,18 @@
     "runtime": "node"
   },
   "radio-source": {
-    "exports": [
-      "./layers/radio/source"
-    ],
+    "exports": ["./layers/radio/source"],
     "external": [],
-    "modules": [
-      "src/layers/radio/policy.js",
-      "src/layers/radio/source.js"
-    ]
+    "modules": ["src/layers/radio/policy.js", "src/layers/radio/source.js"]
   },
   "rail-paths": {
-    "exports": [
-      "./layers/rail/paths"
-    ],
+    "exports": ["./layers/rail/paths"],
     "external": [],
-    "modules": [
-      "src/data/railPaths.js"
-    ]
+    "modules": ["src/data/railPaths.js"]
   },
   "rail-provider": {
-    "exports": [
-      "./server/providers/rail"
-    ],
-    "external": [
-      "pbf"
-    ],
+    "exports": ["./server/providers/rail"],
+    "external": ["pbf"],
     "modules": [
       "server/providers/rail.js",
       "src/data/gtfsRealtime.js",
@@ -7240,12 +6901,8 @@
     "runtime": "node"
   },
   "rail-service": {
-    "exports": [
-      "./sources/rail-service"
-    ],
-    "external": [
-      "pbf"
-    ],
+    "exports": ["./sources/rail-service"],
+    "external": ["pbf"],
     "modules": [
       "src/data/gtfsRealtime.js",
       "src/data/irishRail.js",
@@ -7270,18 +6927,12 @@
     ]
   },
   "rail-source-factory": {
-    "exports": [
-      "./layers/rail/source"
-    ],
+    "exports": ["./layers/rail/source"],
     "external": [],
-    "modules": [
-      "src/layers/rail/source.js"
-    ]
+    "modules": ["src/layers/rail/source.js"]
   },
   "recent-imagery": {
-    "exports": [
-      "./layers/recent-imagery"
-    ],
+    "exports": ["./layers/recent-imagery"],
     "modules": [
       "src/data/areaGeometry.js",
       "src/data/lru.js",
@@ -7335,18 +6986,11 @@
       "src/sources/requestDeadline.js",
       "src/ui/unitLabels.js"
     ],
-    "external": [
-      "cesium",
-      "geotiff"
-    ]
+    "external": ["cesium", "geotiff"]
   },
   "recent-imagery-source": {
-    "exports": [
-      "./layers/recent-imagery/source"
-    ],
-    "external": [
-      "geotiff"
-    ],
+    "exports": ["./layers/recent-imagery/source"],
+    "external": ["geotiff"],
     "modules": [
       "src/data/areaGeometry.js",
       "src/data/lru.js",
@@ -7371,10 +7015,7 @@
     ]
   },
   "reference-sources": {
-    "exports": [
-      "./layers/submarine-cables/source",
-      "./sources/reference"
-    ],
+    "exports": ["./layers/submarine-cables/source", "./sources/reference"],
     "external": [],
     "modules": [
       "src/data/ambientLabelOverlay.js",
@@ -7412,9 +7053,7 @@
     ]
   },
   "regional-provider": {
-    "exports": [
-      "./server/providers/regional"
-    ],
+    "exports": ["./server/providers/regional"],
     "external": [],
     "modules": [
       "server/providers/common/http.js",
@@ -7456,9 +7095,7 @@
     "runtime": "node"
   },
   "regional-source": {
-    "exports": [
-      "./sources/regional"
-    ],
+    "exports": ["./sources/regional"],
     "external": [],
     "modules": [
       "src/data/regionalModel.js",
@@ -7486,11 +7123,7 @@
       "./render/stub/viewRectangle",
       "./render/windStreamlines"
     ],
-    "external": [
-      "@mapbox/vector-tile",
-      "kdbush",
-      "pbf"
-    ],
+    "external": ["@mapbox/vector-tile", "kdbush", "pbf"],
     "modules": [
       "src/data/detectionOcclusion.js",
       "src/data/iconSegment.js",
@@ -7543,9 +7176,7 @@
     ]
   },
   "render-cesium-plugin": {
-    "exports": [
-      "./render/cesium/plugin"
-    ],
+    "exports": ["./render/cesium/plugin"],
     "modules": [
       "src/app/atmosphereCompat.js",
       "src/app/errors.js",
@@ -7681,17 +7312,10 @@
       "src/render/cesium/northLockGuard.js",
       "src/render/cesium/globePreload.js"
     ],
-    "external": [
-      "@mapbox/vector-tile",
-      "cesium",
-      "kdbush",
-      "pbf"
-    ]
+    "external": ["@mapbox/vector-tile", "cesium", "kdbush", "pbf"]
   },
   "render-cesium-unbound": {
-    "exports": [
-      "./render/cesium/unbound"
-    ],
+    "exports": ["./render/cesium/unbound"],
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/bundledJson.js",
@@ -7791,17 +7415,10 @@
       "src/render/cesium/northLockGuard.js",
       "src/render/cesium/globePreload.js"
     ],
-    "external": [
-      "@mapbox/vector-tile",
-      "cesium",
-      "kdbush",
-      "pbf"
-    ]
+    "external": ["@mapbox/vector-tile", "cesium", "kdbush", "pbf"]
   },
   "satellites-layer": {
-    "exports": [
-      "./layers/satellites"
-    ],
+    "exports": ["./layers/satellites"],
     "modules": [
       "src/data/aircraftClass.js",
       "src/data/aircraftCountry.js",
@@ -7949,16 +7566,10 @@
       "src/ui/unitLabels.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush",
-      "satellite.js"
-    ]
+    "external": ["cesium", "kdbush", "satellite.js"]
   },
   "satellites-source": {
-    "exports": [
-      "./layers/satellites/source"
-    ],
+    "exports": ["./layers/satellites/source"],
     "external": [],
     "modules": [
       "src/data/bundledJson.js",
@@ -7972,9 +7583,7 @@
     ]
   },
   "scene-controls": {
-    "exports": [
-      "./ui/scenes"
-    ],
+    "exports": ["./ui/scenes"],
     "modules": [
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -8004,23 +7613,11 @@
       "src/ui/views/SceneShotList.vue",
       "src/ui/vueRuntime.js"
     ],
-    "external": [
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ]
+    "external": ["pinia", "vue", "vue-i18n"]
   },
   "scenes": {
-    "exports": [
-      "./scenes"
-    ],
-    "external": [
-      "cesium",
-      "kdbush",
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ],
+    "exports": ["./scenes"],
+    "external": ["cesium", "kdbush", "pinia", "vue", "vue-i18n"],
     "modules": [
       "src/app/stateChannel.js",
       "src/bloom.js",
@@ -8167,18 +7764,12 @@
     ]
   },
   "share-link-path": {
-    "exports": [
-      "./share/link-path"
-    ],
+    "exports": ["./share/link-path"],
     "external": [],
-    "modules": [
-      "src/share/shareLinkPath.js"
-    ]
+    "modules": ["src/share/shareLinkPath.js"]
   },
   "share-view-codec": {
-    "exports": [
-      "./share/view-codec"
-    ],
+    "exports": ["./share/view-codec"],
     "external": [],
     "modules": [
       "src/bloom.js",
@@ -8227,9 +7818,7 @@
     ]
   },
   "sky": {
-    "exports": [
-      "./sky"
-    ],
+    "exports": ["./sky"],
     "external": [],
     "modules": [
       "src/sky/assets.js",
@@ -8239,22 +7828,13 @@
     ]
   },
   "source-http-body": {
-    "exports": [
-      "./sources/http-body"
-    ],
+    "exports": ["./sources/http-body"],
     "external": [],
-    "modules": [
-      "src/i18n/marker.js",
-      "src/sources/httpBody.js"
-    ]
+    "modules": ["src/i18n/marker.js", "src/sources/httpBody.js"]
   },
   "space-providers": {
-    "exports": [
-      "./server/providers/space"
-    ],
-    "external": [
-      "satellite.js"
-    ],
+    "exports": ["./server/providers/space"],
+    "external": ["satellite.js"],
     "modules": [
       "server/providers/common/compress.js",
       "server/providers/common/http.js",
@@ -8278,18 +7858,12 @@
     "runtime": "node"
   },
   "space-requests": {
-    "exports": [
-      "./sources/space"
-    ],
+    "exports": ["./sources/space"],
     "external": [],
-    "modules": [
-      "src/data/spaceProviderRequests.js"
-    ]
+    "modules": ["src/data/spaceProviderRequests.js"]
   },
   "spotlight": {
-    "exports": [
-      "./data/spotlight"
-    ],
+    "exports": ["./data/spotlight"],
     "modules": [
       "src/data/spotlight.js",
       "src/data/aircraftClass.js",
@@ -8301,18 +7875,12 @@
     "external": []
   },
   "sprite-order": {
-    "exports": [
-      "./data/sprite-order"
-    ],
-    "modules": [
-      "src/data/spriteOrder.js"
-    ],
+    "exports": ["./data/sprite-order"],
+    "modules": ["src/data/spriteOrder.js"],
     "external": []
   },
   "standalone-key-setup": {
-    "exports": [
-      "./server/standalone/key-setup"
-    ],
+    "exports": ["./server/standalone/key-setup"],
     "external": [],
     "modules": [
       "scripts/pinokio-environment.mjs",
@@ -8484,9 +8052,7 @@
     ]
   },
   "submarine-cables": {
-    "exports": [
-      "./layers/submarine-cables"
-    ],
+    "exports": ["./layers/submarine-cables"],
     "modules": [
       "src/data/analystRecordLimit.js",
       "src/data/clickSelect.js",
@@ -8575,24 +8141,15 @@
       "src/time/worldClock.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "surface-keyboard": {
-    "exports": [
-      "./ui/surfaces"
-    ],
+    "exports": ["./ui/surfaces"],
     "external": [],
-    "modules": [
-      "src/ui/surfaceKeyboard.js"
-    ]
+    "modules": ["src/ui/surfaceKeyboard.js"]
   },
   "terrain-provider": {
-    "exports": [
-      "./server/providers/terrain"
-    ],
+    "exports": ["./server/providers/terrain"],
     "external": [],
     "modules": [
       "server/providers/common/rate-limit.js",
@@ -8605,27 +8162,17 @@
     "runtime": "node"
   },
   "terrain-source": {
-    "exports": [
-      "./sources/terrain"
-    ],
+    "exports": ["./sources/terrain"],
     "external": [],
-    "modules": [
-      "src/data/terrainHeightsProxy.js"
-    ]
+    "modules": ["src/data/terrainHeightsProxy.js"]
   },
   "time": {
-    "exports": [
-      "./time"
-    ],
-    "modules": [
-      "src/time/worldClock.js"
-    ],
+    "exports": ["./time"],
+    "modules": ["src/time/worldClock.js"],
     "external": []
   },
   "traffic-layer": {
-    "exports": [
-      "./layers/traffic"
-    ],
+    "exports": ["./layers/traffic"],
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/approxDistance.js",
@@ -8759,17 +8306,10 @@
       "src/render/cesium/northLockGuard.js",
       "src/render/cesium/globePreload.js"
     ],
-    "external": [
-      "@mapbox/vector-tile",
-      "cesium",
-      "kdbush",
-      "pbf"
-    ]
+    "external": ["@mapbox/vector-tile", "cesium", "kdbush", "pbf"]
   },
   "traffic-provider": {
-    "exports": [
-      "./server/providers/traffic"
-    ],
+    "exports": ["./server/providers/traffic"],
     "external": [],
     "modules": [
       "server/providers/common/http.js",
@@ -8784,23 +8324,13 @@
     "runtime": "node"
   },
   "traffic-source": {
-    "exports": [
-      "./sources/traffic"
-    ],
-    "modules": [
-      "src/data/tileBudget.js",
-      "src/data/tomtomTiles.js"
-    ],
+    "exports": ["./sources/traffic"],
+    "modules": ["src/data/tileBudget.js", "src/data/tomtomTiles.js"],
     "external": []
   },
   "traffic-source-factory": {
-    "exports": [
-      "./layers/traffic/source"
-    ],
-    "external": [
-      "@mapbox/vector-tile",
-      "pbf"
-    ],
+    "exports": ["./layers/traffic/source"],
+    "external": ["@mapbox/vector-tile", "pbf"],
     "modules": [
       "src/data/flowMatch.js",
       "src/data/installationNames.js",
@@ -8824,14 +8354,8 @@
     ]
   },
   "transit-layer": {
-    "exports": [
-      "./layers/transit"
-    ],
-    "external": [
-      "cesium",
-      "kdbush",
-      "pbf"
-    ],
+    "exports": ["./layers/transit"],
+    "external": ["cesium", "kdbush", "pbf"],
     "modules": [
       "scripts/qa-transit-browser.mjs",
       "scripts/qa-transit-controls.mjs",
@@ -8982,12 +8506,8 @@
     ]
   },
   "transit-provider": {
-    "exports": [
-      "./server/providers/transit"
-    ],
-    "external": [
-      "pbf"
-    ],
+    "exports": ["./server/providers/transit"],
+    "external": ["pbf"],
     "modules": [
       "server/providers/common/http.js",
       "server/providers/common/rate-limit.js",
@@ -9010,12 +8530,8 @@
     "runtime": "node"
   },
   "transit-service": {
-    "exports": [
-      "./sources/transit-service"
-    ],
-    "external": [
-      "pbf"
-    ],
+    "exports": ["./sources/transit-service"],
+    "external": ["pbf"],
     "modules": [
       "src/data/gtfsRealtime.js",
       "src/data/norwayTrainLines.js",
@@ -9032,12 +8548,8 @@
     ]
   },
   "transit-source": {
-    "exports": [
-      "./sources/transit"
-    ],
-    "external": [
-      "pbf"
-    ],
+    "exports": ["./sources/transit"],
+    "external": ["pbf"],
     "modules": [
       "src/data/gtfsRealtime.js",
       "src/data/norwayTrainLines.js",
@@ -9049,25 +8561,13 @@
     ]
   },
   "transit-source-factory": {
-    "exports": [
-      "./layers/transit/source"
-    ],
+    "exports": ["./layers/transit/source"],
     "external": [],
-    "modules": [
-      "src/layers/transit/source.js",
-      "src/sources/transitHistory.js"
-    ]
+    "modules": ["src/layers/transit/source.js", "src/sources/transitHistory.js"]
   },
   "transit-standalone": {
-    "exports": [
-      "./layers/transit/standalone"
-    ],
-    "external": [
-      "cesium",
-      "egm96-universal",
-      "kdbush",
-      "pbf"
-    ],
+    "exports": ["./layers/transit/standalone"],
+    "external": ["cesium", "egm96-universal", "kdbush", "pbf"],
     "modules": [
       "src/celestialRing.js",
       "src/cyberSonar.js",
@@ -9251,13 +8751,8 @@
     ]
   },
   "ui-navigation": {
-    "exports": [
-      "./ui/navigation"
-    ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ],
+    "exports": ["./ui/navigation"],
+    "external": ["cesium", "kdbush"],
     "modules": [
       "src/app/stateChannel.js",
       "src/data/aircraftRecession.js",
@@ -9328,14 +8823,8 @@
     ]
   },
   "ui-panel-chrome": {
-    "exports": [
-      "./ui/panel-chrome"
-    ],
-    "external": [
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ],
+    "exports": ["./ui/panel-chrome"],
+    "external": ["pinia", "vue", "vue-i18n"],
     "modules": [
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -9374,9 +8863,7 @@
     ]
   },
   "ui-share-restoration": {
-    "exports": [
-      "./ui/share-restoration"
-    ],
+    "exports": ["./ui/share-restoration"],
     "external": [],
     "modules": [
       "src/browserStorage.js",
@@ -9421,9 +8908,7 @@
     ]
   },
   "ui-shell": {
-    "exports": [
-      "./ui/shell"
-    ],
+    "exports": ["./ui/shell"],
     "modules": [
       "src/app/stateChannel.js",
       "src/bloom.js",
@@ -10734,9 +10219,7 @@
     ]
   },
   "ui-styles": {
-    "exports": [
-      "./ui/styles"
-    ],
+    "exports": ["./ui/styles"],
     "external": [],
     "modules": [
       "src/ui/styles.js",
@@ -10771,15 +10254,8 @@
     ]
   },
   "ui-visual-settings": {
-    "exports": [
-      "./ui/visual-settings"
-    ],
-    "external": [
-      "cesium",
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ],
+    "exports": ["./ui/visual-settings"],
+    "external": ["cesium", "pinia", "vue", "vue-i18n"],
     "modules": [
       "src/bloom.js",
       "src/cockpitLook.js",
@@ -10851,18 +10327,12 @@
     ]
   },
   "usgs-landsat-stac-source": {
-    "exports": [
-      "./sources/usgs-landsat-stac"
-    ],
-    "modules": [
-      "src/sources/landsatStac.js"
-    ],
+    "exports": ["./sources/usgs-landsat-stac"],
+    "modules": ["src/sources/landsatStac.js"],
     "external": []
   },
   "vessel-ingestion": {
-    "exports": [
-      "./layers/vessels/ingestion"
-    ],
+    "exports": ["./layers/vessels/ingestion"],
     "external": [],
     "modules": [
       "src/data/units.js",
@@ -10872,9 +10342,7 @@
     ]
   },
   "vessel-layer": {
-    "exports": [
-      "./layers/vessels"
-    ],
+    "exports": ["./layers/vessels"],
     "modules": [
       "src/data/aircraftClass.js",
       "src/data/aircraftIconArt.js",
@@ -11028,15 +10496,10 @@
       "src/sources/proxyRows.js",
       "src/render/cesium/northLockGuard.js"
     ],
-    "external": [
-      "cesium",
-      "kdbush"
-    ]
+    "external": ["cesium", "kdbush"]
   },
   "drone-airspace-source": {
-    "exports": [
-      "./layers/drone-airspace/source"
-    ],
+    "exports": ["./layers/drone-airspace/source"],
     "external": [],
     "modules": [
       "src/i18n/marker.js",
@@ -11047,13 +10510,8 @@
     ]
   },
   "tools": {
-    "exports": [
-      "./tools"
-    ],
-    "external": [
-      "h3-js",
-      "satellite.js"
-    ],
+    "exports": ["./tools"],
+    "external": ["h3-js", "satellite.js"],
     "modules": [
       "src/data/approxDistance.js",
       "src/data/bhoteKoshiFloodPath.js",
@@ -11141,9 +10599,7 @@
     ]
   },
   "tools-mcp": {
-    "exports": [
-      "./tools/mcp"
-    ],
+    "exports": ["./tools/mcp"],
     "external": [],
     "modules": [
       "src/tools/catalog.js",
@@ -11154,9 +10610,7 @@
     ]
   },
   "tools-panel": {
-    "exports": [
-      "./tools/panel"
-    ],
+    "exports": ["./tools/panel"],
     "external": [],
     "modules": [
       "src/app/globePanelRuntime.js",
@@ -11165,13 +10619,8 @@
     ]
   },
   "tools-services": {
-    "exports": [
-      "./tools/services"
-    ],
-    "external": [
-      "@mapbox/vector-tile",
-      "pbf"
-    ],
+    "exports": ["./tools/services"],
+    "external": ["@mapbox/vector-tile", "pbf"],
     "modules": [
       "src/data/aircraftEmergency.js",
       "src/data/approxDistance.js",
@@ -11283,9 +10732,7 @@
     ]
   },
   "vessel-records": {
-    "exports": [
-      "./layers/vessels/records"
-    ],
+    "exports": ["./layers/vessels/records"],
     "external": [],
     "modules": [
       "src/layers/vessels/recordPolicy.js",
@@ -11294,9 +10741,7 @@
     ]
   },
   "view": {
-    "exports": [
-      "./view"
-    ],
+    "exports": ["./view"],
     "external": [],
     "modules": [
       "src/data/firmsIntensity.js",
@@ -11309,9 +10754,7 @@
     ]
   },
   "viewer": {
-    "exports": [
-      "./application/viewer"
-    ],
+    "exports": ["./application/viewer"],
     "modules": [
       "src/app/atmosphereCompat.js",
       "src/cockpitOrbital.js",
@@ -11330,15 +10773,10 @@
       "src/sky/icrf.js",
       "src/sky/stars.js"
     ],
-    "external": [
-      "cesium"
-    ]
+    "external": ["cesium"]
   },
   "visual-effects": {
-    "exports": [
-      "./ui/effects",
-      "./ui/effects/bloom"
-    ],
+    "exports": ["./ui/effects", "./ui/effects/bloom"],
     "modules": [
       "src/bloom.js",
       "src/geo/vector.js",
@@ -11355,17 +10793,11 @@
       "src/ui/visualEffects.js",
       "src/ui/visualPresets.js"
     ],
-    "external": [
-      "cesium"
-    ]
+    "external": ["cesium"]
   },
   "visual-input": {
-    "exports": [
-      "./ui/input"
-    ],
-    "external": [
-      "vue"
-    ],
+    "exports": ["./ui/input"],
+    "external": ["vue"],
     "modules": [
       "src/i18n/index.js",
       "src/i18n/locale.js",
@@ -11394,10 +10826,7 @@
   },
   "vite-build": {
     "runtime": "node",
-    "exports": [
-      "./build/register-vue",
-      "./build/vite"
-    ],
+    "exports": ["./build/register-vue", "./build/vite"],
     "modules": [
       "build/allowedHosts.js",
       "build/embed-framing.js",
@@ -11409,16 +10838,10 @@
       "build/vueLoader.js",
       "build/vueOptions.js"
     ],
-    "external": [
-      "@vitejs/plugin-vue",
-      "vite-plugin-cesium",
-      "vue"
-    ]
+    "external": ["@vitejs/plugin-vue", "vite-plugin-cesium", "vue"]
   },
   "voice-action-schemas": {
-    "exports": [
-      "./voice/action-schemas"
-    ],
+    "exports": ["./voice/action-schemas"],
     "external": [],
     "modules": [
       "src/hudLayoutPolicy.js",
@@ -11527,30 +10950,16 @@
       "src/voice/voiceCost.js",
       "src/voice/voiceMiniPreview.js"
     ],
-    "external": [
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ]
+    "external": ["pinia", "vue", "vue-i18n"]
   },
   "voice-session": {
-    "exports": [
-      "./voice/session"
-    ],
+    "exports": ["./voice/session"],
     "external": [],
-    "modules": [
-      "src/voice/session.js"
-    ]
+    "modules": ["src/voice/session.js"]
   },
   "voice-session-controls": {
-    "exports": [
-      "./voice/session-controls"
-    ],
-    "external": [
-      "pinia",
-      "vue",
-      "vue-i18n"
-    ],
+    "exports": ["./voice/session-controls"],
+    "external": ["pinia", "vue", "vue-i18n"],
     "modules": [
       "src/voice/sessionCommands.js",
       "src/browserStorage.js",
@@ -11607,9 +11016,7 @@
     ]
   },
   "fleet": {
-    "exports": [
-      "./fleet"
-    ],
+    "exports": ["./fleet"],
     "external": [],
     "modules": [
       "src/data/aircraftClass.js",
@@ -11702,23 +11109,13 @@
     ]
   },
   "weather-effects": {
-    "exports": [
-      "./render/weather",
-      "./weather/effects"
-    ],
-    "modules": [
-      "src/render/weather.js",
-      "src/weatherEffectsMath.js"
-    ],
+    "exports": ["./render/weather", "./weather/effects"],
+    "modules": ["src/render/weather.js", "src/weatherEffectsMath.js"],
     "external": []
   },
   "wildlife-sightings": {
-    "exports": [
-      "./layers/wildlife-sightings"
-    ],
-    "external": [
-      "cesium"
-    ],
+    "exports": ["./layers/wildlife-sightings"],
+    "external": ["cesium"],
     "modules": [
       "src/data/ageFormat.js",
       "src/data/analystRecordLimit.js",
@@ -11788,9 +11185,7 @@
     ]
   },
   "wildlife-sightings-source": {
-    "exports": [
-      "./layers/wildlife-sightings/source"
-    ],
+    "exports": ["./layers/wildlife-sightings/source"],
     "external": [],
     "modules": [
       "src/data/unavailableRetry.js",
@@ -11808,12 +11203,8 @@
     ]
   },
   "external-media": {
-    "exports": [
-      "./privacy/external-media"
-    ],
-    "modules": [
-      "src/privacy/externalMedia.js"
-    ],
+    "exports": ["./privacy/external-media"],
+    "modules": ["src/privacy/externalMedia.js"],
     "external": []
   }
 }
