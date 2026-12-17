@@ -114,6 +114,7 @@
       "node": "./server/providers/live.js"
     },
     "./sources/adsb-lol": "./src/data/adsbLolFallback.js",
+    "./sources/usgs-landsat-stac": "./src/sources/landsatStac.js",
     "./sources/planespotters": "./src/data/planespottersPhoto.js",
     "./server/providers/places": {
       "node": "./server/providers/places.js"
@@ -191,6 +192,7 @@
     "./director": "./src/director/playback.js",
     "./scenes": "./src/scenes/director.js",
     "./sources/live": "./src/sources/live/index.js",
+    "./sources/copernicus-stac": "./src/sources/copernicusStac.js",
     "./layers/flights": "./src/layers/flights/index.js",
     "./layers/military": "./src/layers/military/index.js",
     "./layers/flights/placed": "./src/layers/flights/placed.js",
@@ -622,5 +624,9 @@
     "./sources/request-deadline": "./src/sources/requestDeadline.js",
     "./smart-layers/policy": "./src/smartLayers/policy.js",
     "./smart-layers/coverage": "./src/smartLayers/coverage.js"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.9"
   }
 }

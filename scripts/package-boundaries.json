@@ -685,6 +685,11 @@
     ],
     "external": ["ws"]
   },
+  "copernicus-stac-source": {
+    "exports": ["./sources/copernicus-stac"],
+    "modules": ["src/sources/copernicusStac.js"],
+    "external": []
+  },
   "adsb-lol-source": {
     "exports": ["./sources/adsb-lol"],
     "modules": [
@@ -757,6 +762,8 @@
       "server/providers/space.js",
       "server/providers/space/amateurSatellites.js",
       "server/providers/space/celestrak.js",
+      "server/providers/space/swpc.js",
+      "server/providers/common/osintEvidence.js",
       "server/providers/space/cooldown.js",
       "server/providers/space/launch-library.js",
       "src/data/spaceProviderRequests.js",
@@ -5672,6 +5679,7 @@
       "src/layers/airQuality/openAq.js",
       "src/layers/airQuality/providers.js",
       "src/layers/airQuality/source.js",
+      "src/layers/airQuality/openaq.js",
       "src/layers/airQuality/spotModel.js",
       "src/layers/airQuality/units.js",
       "src/layers/airQuality/usAqi.js",
@@ -7257,6 +7265,7 @@
       "src/layers/airQuality/openAq.js",
       "src/layers/airQuality/providers.js",
       "src/layers/airQuality/source.js",
+      "src/layers/airQuality/openaq.js",
       "src/layers/airQuality/units.js",
       "src/layers/airQuality/usAqi.js",
       "src/layers/aircraft/classification.js",
@@ -8869,6 +8878,7 @@
       "src/layers/airQuality/openAq.js",
       "src/layers/airQuality/providers.js",
       "src/layers/airQuality/source.js",
+      "src/layers/airQuality/openaq.js",
       "src/layers/airQuality/units.js",
       "src/layers/airQuality/usAqi.js",
       "src/layers/droneAirspace/records.js",
@@ -10071,6 +10081,7 @@
       "src/layers/airQuality/openAq.js",
       "src/layers/airQuality/providers.js",
       "src/layers/airQuality/source.js",
+      "src/layers/airQuality/openaq.js",
       "src/layers/airQuality/units.js",
       "src/layers/airQuality/usAqi.js",
       "src/layers/alpr/policy.js",
@@ -10198,6 +10209,7 @@
       "src/layers/airQuality/openAq.js",
       "src/layers/airQuality/providers.js",
       "src/layers/airQuality/source.js",
+      "src/layers/airQuality/openaq.js",
       "src/layers/airQuality/units.js",
       "src/layers/airQuality/usAqi.js",
       "src/layers/weather/imageryOrder.js",
@@ -10508,6 +10520,11 @@
       "src/sources/httpBody.js",
       "src/sources/retryAfter.js"
     ],
+    "external": []
+  },
+  "usgs-landsat-stac-source": {
+    "exports": ["./sources/usgs-landsat-stac"],
+    "modules": ["src/sources/landsatStac.js"],
     "external": []
   },
   "rail-paths": {
