@@ -459,16 +459,17 @@ export function ucdpGedProxy({
     if (req.method !== 'GET') {
       return send(405, { error: 'method_not_allowed' });
     }
+    if (!rateLimit(clientKey(req))) {
+      return send(429, { error: 'ucdp_local_rate_limited' }, 60);
+    }
     let request;
     try {
-      request = buildUcdpRequest(new URL(req.url, 'http://localhost'));
+      request = buildUcdpRequest(new URL(req.url, ''));
     } catch (error) {
       return send(error.status ?? 400, {
         error: error.code ?? 'invalid_query',
       });
     }
-    if (!rateLimit(clientKey(req))) {
-      return send(429, { error: 'ucdp_local_rate_limited' }, 60);
     }
 
     try {
