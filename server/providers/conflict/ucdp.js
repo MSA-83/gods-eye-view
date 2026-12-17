@@ -470,7 +470,6 @@ export function ucdpGedProxy({
         error: error.code ?? 'invalid_query',
       });
     }
-    }
 
     try {
       const entry = await acquire(request);

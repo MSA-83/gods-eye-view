@@ -43,7 +43,7 @@ function failure(code, status = 502) {
 function validTime(value) {
   if (typeof value !== 'string') return null;
   const normalized = value.includes(' ')
-    ? value.replace(' ', 'T') + 'Z'
+    ? value.trim().replace(/\s+/g, 'T') + 'Z'
     : value;
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(normalized))
     return null;
