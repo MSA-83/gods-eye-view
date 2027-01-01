@@ -343,8 +343,10 @@ test('dataset version names cannot overwrite an existing dataset', async () => {
       path.join(first.outputDir, 'samples.jsonl'),
       'utf8',
     );
-    await assert.rejects(buildDataset(root, 'immutable-v1'), {
-      code: 'EEXIST',
+    await assert.rejects(buildDataset(root, 'immutable-v1'), (error) => {
+      assert.equal(error.code, 'EEXIST');
+      assert.equal(error.message, 'dataset_already_exists');
+      return true;
     });
     assert.equal(
       await readFile(path.join(first.outputDir, 'samples.jsonl'), 'utf8'),

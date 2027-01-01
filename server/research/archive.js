@@ -4,6 +4,7 @@ import {
   mkdir,
   readFile,
   rename,
+  rm,
   stat,
   writeFile,
 } from 'node:fs/promises';
@@ -475,10 +476,8 @@ export async function buildDataset(
     ]),
   );
   const outputDir = path.join(rootDir, 'datasets', datasetName);
-  await mkdir(path.dirname(outputDir), { recursive: true });
-  // Dataset names are immutable version identifiers; never silently replace one.
-  await mkdir(outputDir, { recursive: false });
-  await atomicWrite(path.join(outputDir, 'samples.jsonl'), jsonl);
+  const datasetsDir = path.dirname(outputDir);
+  await mkdir(datasetsDir, { recursive: true });
   const datasetManifest = {
     schemaVersion: 1,
     name: datasetName,
@@ -517,9 +516,35 @@ export async function buildDataset(
       request: row.request || null,
     })),
   };
-  await atomicWrite(
-    path.join(outputDir, 'manifest.json'),
-    JSON.stringify(datasetManifest, null, 2) + '\n',
+  const stagingDir = path.join(
+    datasetsDir,
+    `.${datasetName}-${randomUUID()}.tmp`,
   );
+  try {
+    await mkdir(stagingDir, { recursive: false });
+    await atomicWrite(path.join(stagingDir, 'samples.jsonl'), jsonl);
+    await atomicWrite(
+      path.join(stagingDir, 'manifest.json'),
+      JSON.stringify(datasetManifest, null, 2) + '\n',
+    );
+    try {
+      await stat(outputDir);
+      throw Object.assign(new Error('dataset_already_exists'), {
+        code: 'EEXIST',
+      });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    // Publish the complete immutable dataset with one directory rename.
+    await rename(stagingDir, outputDir);
+  } catch (error) {
+    await rm(stagingDir, { recursive: true, force: true });
+    if (error.code === 'EEXIST' || error.code === 'ENOTEMPTY') {
+      throw Object.assign(new Error('dataset_already_exists'), {
+        code: 'EEXIST',
+      });
+    }
+    throw error;
+  }
   return { outputDir, ...datasetManifest };
 }

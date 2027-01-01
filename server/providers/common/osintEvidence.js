@@ -200,8 +200,8 @@ export function classifySourceHealth({
   let status;
   if (retryAfter && Date.parse(retryAfter) > checkedMs) status = 'rate_limited';
   else if (!available || !lastSuccess) status = 'unavailable';
-  else if (partial) status = 'partial';
   else if (checkedMs - lastSuccessMs > staleAfterMs) status = 'stale';
+  else if (partial) status = 'partial';
   else status = 'fresh';
 
   return Object.freeze({

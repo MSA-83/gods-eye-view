@@ -11,7 +11,8 @@ const checkedAt = '2026-11-17T12:00:00Z';
 test('provenance envelope normalizes zoned timestamps and freezes the result', () => {
   const envelope = createProvenanceEnvelope({
     sourceId: 'noaa-swpc',
-    sourceUrl: 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json#fragment',
+    sourceUrl:
+      'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json#fragment',
     retrievedAt: checkedAt,
     eventTime: '2026-11-17T12:30:00+01:00',
     publishedAt: '2026-11-17T11:55:00Z',
@@ -19,7 +20,10 @@ test('provenance envelope normalizes zoned timestamps and freezes the result', (
     sourceType: 'observation',
     rawSha256: 'a'.repeat(64),
   });
-  assert.equal(envelope.sourceUrl, 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
+  assert.equal(
+    envelope.sourceUrl,
+    'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
+  );
   assert.equal(envelope.eventTime, '2026-11-17T11:30:00.000Z');
   assert.equal(envelope.retrievedAt, '2026-11-17T12:00:00.000Z');
   assert.equal(envelope.publishedAt, '2026-11-17T11:55:00.000Z');
@@ -86,8 +90,22 @@ test('source health distinguishes partial, unavailable and rate-limited states',
     checkedAt,
     staleAfterMs: 60 * 60 * 1000,
   };
-  assert.equal(classifySourceHealth({ ...base, partial: true }).status, 'partial');
-  assert.equal(classifySourceHealth({ ...base, available: false }).status, 'unavailable');
+  assert.equal(
+    classifySourceHealth({ ...base, partial: true }).status,
+    'partial',
+  );
+  assert.equal(
+    classifySourceHealth({
+      ...base,
+      lastSuccessAt: '2026-11-17T10:00:00Z',
+      partial: true,
+    }).status,
+    'stale',
+  );
+  assert.equal(
+    classifySourceHealth({ ...base, available: false }).status,
+    'unavailable',
+  );
   assert.equal(
     classifySourceHealth({
       ...base,
