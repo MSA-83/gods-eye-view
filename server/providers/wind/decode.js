@@ -7,6 +7,15 @@ function loadEccodes() {
     .then((module) => module.createEccodes())
     .catch((error) => {
       eccodesPromise = null;
+      if (
+        process.platform === 'android' &&
+        error?.code === 'ERR_MODULE_NOT_FOUND'
+      ) {
+        throw new Error(
+          'Wind GRIB decoding is unavailable on Android Termux; run this provider in the Ubuntu proot environment.',
+          { cause: error },
+        );
+      }
       throw error;
     });
   return eccodesPromise;

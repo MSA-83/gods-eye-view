@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>God's Eye View | Global Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+        :root {
+            --bg-dark: #020306;
+            --bg-panel: #0E1016;
+            --cyan: #00F6FF;
+            --cyan-accent: #00D4FF;
+            --glass-bg: rgba(14, 16, 22, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #F1F5F6;
+            --text-secondary: rgba(232, 234, 237, 0.68);
+            --text-muted: rgba(232, 234, 237, 0.42);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(22px) saturate(1.6);
+        }
+
+        .tech-grid {
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px), 
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .text-cyan-glow {
+            color: var(--cyan);
+            text-shadow: 0 0 12px rgba(0, 246, 255, 0.4);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020306;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="top" class="min-h-screen relative overflow-x-hidden antialiased selection:bg-[#00F6FF]/30">
+        <!-- Background -->
+        <div class="fixed inset-0 tech-grid pointer-events-none z-0"></div>
+        <div class="fixed top-0 left-0 w-full h-[50vh] bg-gradient-to-b from-[#00D4FF]/5 to-transparent pointer-events-none z-0"></div>
+
+        <!-- Header -->
+        <header class="fixed top-0 w-full z-50 glass-panel border-b-0 border-white/5">
+            <div class="max-w-[1440px] mx-auto px-6 h-16 flex items-center justify-between">
+                <a href="#top" id="nav-home" class="flex items-center gap-3">
+                    <div class="w-8 h-8 relative">
+                        <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/694bc4a4-5881-4b38-9c6c-6ff1b7cae63b/brand-assets/public-logo.svg/logo.svg" alt="God's Eye View Logo" class="w-full h-full object-contain">
+                    </div>
+                    <span class="font-medium tracking-tight text-sm text-[#F1F5F6]">God's Eye View</span>
+                </a>
+
+                <nav class="hidden md:flex items-center gap-6">
+                    <a href="#platform" id="nav-platform" class="text-xs font-medium text-[rgba(232,234,237,0.68)] hover:text-[#00F6FF] transition-colors">Platform</a>
+                    <a href="#signals" id="nav-signals" class="text-xs font-medium text-[rgba(232,234,237,0.68)] hover:text-[#00F6FF] transition-colors">Signal Layers</a>
+                    <a href="#workflow" id="nav-workflow" class="text-xs font-medium text-[rgba(232,234,237,0.68)] hover:text-[#00F6FF] transition-colors">Workflow</a>
+                    <a href="#provenance" id="nav-provenance" class="text-xs font-medium text-[rgba(232,234,237,0.68)] hover:text-[#00F6FF] transition-colors">Provenance</a>
+                    <a href="#architecture" id="nav-architecture" class="text-xs font-medium text-[rgba(232,234,237,0.68)] hover:text-[#00F6FF] transition-colors">Architecture</a>
+                    <a href="#responsible-use" id="nav-responsible" class="text-xs font-medium text-[rgba(232,234,237,0.68)] hover:text-[#00F6FF] transition-colors">Responsible Use</a>
+                </nav>
+
+                <div class="flex items-center gap-4">
+                    <a href="https://github.com/MSA-83/gods-eye-view" id="nav-cta-source" class="h-8 px-4 inline-flex items-center justify-center bg-white text-black text-xs font-semibold hover:bg-gray-200 transition-colors rounded-sm">
+                        Explore Source
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="relative z-10 pt-24 pb-32">
+            <!-- Hero Section -->
+            <section id="platform" class="max-w-[1440px] mx-auto px-6 mb-32">
+                <div class="grid lg:grid-cols-12 gap-12 items-center min-h-[70vh]">
+                    <!-- Copy Column -->
+                    <div class="lg:col-span-5 flex flex-col justify-center">
+                        <div class="inline-flex items-center gap-2 px-2 py-1 bg-[#00D4FF]/10 border border-[#00D4FF]/20 rounded-sm mb-6 self-start">
+                            <span class="w-1.5 h-1.5 bg-[#00F6FF] rounded-full animate-pulse"></span>
+                            <span class="mono text-[10px] text-[#00F6FF] uppercase tracking-wider">The window through which we see our world</span>
+                        </div>
+                        
+                        <h1 class="text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.1] mb-6 text-[#F1F5F6]">
+                            The world is <br>
+                            <span class="text-cyan-glow">already broadcasting.</span>
+                        </h1>
+                        
+                        <p class="text-[rgba(232,234,237,0.68)] text-lg leading-relaxed mb-8 max-w-md">
+                            God's Eye View brings public signals into a photorealistic 3D globe, so you can move from a global pattern to the asset, event or place behind it. 
+                        </p>
+                        
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <a href="https://github.com/MSA-83/gods-eye-view" id="hero-cta-primary" class="h-12 px-6 inline-flex items-center justify-center bg-[#00F6FF] text-[#020306] font-semibold text-sm hover:bg-[#9defff] transition-colors rounded-sm">
+                                Explore the Source
+                            </a>
+                            <a href="https://github.com/MSA-83/gods-eye-view/blob/main/README.md" id="hero-cta-secondary" class="h-12 px-6 inline-flex items-center justify-center border border-white/20 text-white font-medium text-sm hover:border-white/40 hover:bg-white/5 transition-colors rounded-sm">
+                                Run it Locally
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Visual Column (Globe Composition) -->
+                    <div class="lg:col-span-7 relative h-[600px] flex items-center justify-center" aria-label="Illustrative 3D globe visualization">
+                        <!-- Globe Container -->
+                        <div class="relative w-[90%] md:w-[80%] aspect-square rounded-full overflow-hidden border border-white/10 shadow-[0_0_80px_rgba(0,212,255,0.08)] bg-[#0A0A0F]">
+                            <!-- Ocean/Background -->
+                            <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,_rgba(0,246,255,0.15),_#020306_70%)]"></div>
+                            
+                            <!-- SVG Landmasses and Vectors -->
+                            <svg class="absolute inset-0 w-full h-full opacity-80" viewBox="0 0 100 100">
+                                <!-- Graticule -->
+                                <g stroke="rgba(255, 255, 255, 0.05)" stroke-width="0.5" fill="none">
+                                    <ellipse cx="50" cy="50" rx="49" ry="50" />
+                                    <ellipse cx="50" cy="50" rx="35" ry="50" />
+                                    <ellipse cx="50" cy="50" rx="20" ry="50" />
+                                    <path d="M 0 50 L 100 50" />
+                                    <path d="M 5 25 L 95 25" />
+                                    <path d="M 5 75 L 95 75" />
+                                </g>
+                                <!-- Abstract Landmass -->
+                                <path d="M 20 30 Q 30 15 50 20 T 70 30 Q 80 50 60 70 T 30 75 Q 15 50 20 30 Z" fill="rgba(0, 246, 255, 0.03)" stroke="rgba(0, 246, 255, 0.1)" stroke-width="0.5" />
+                                <path d="M 70 40 Q 85 45 90 60 T 75 80 Q 65 65 70 40 Z" fill="rgba(0, 246, 255, 0.03)" stroke="rgba(0, 246, 255, 0.1)" stroke-width="0.5" />
+                                
+                                <!-- Orbital Arc -->
+                                <path d="M -10 60 Q 50 10 110 60" fill="none" stroke="rgba(0, 212, 255, 0.3)" stroke-width="0.5" stroke-dasharray="2 2" />
+                                
+                                <!-- Asset Track -->
+                                <path d="M 30 65 C 40 50, 60 40, 75 55" fill="none" stroke="#00F6FF" stroke-width="1" />
+                                
+                                <!-- Markers -->
+                                <circle cx="75" cy="55" r="1.5" fill="#00F6FF" /> <!-- Selected Asset -->
+                                <circle cx="35" cy="35" r="1" fill="#4ADE80" /> <!-- Aircraft -->
+                                <circle cx="60" cy="70" r="1" fill="#F59E0B" /> <!-- Vessel -->
+                                <circle cx="85" cy="30" r="1" fill="#EF4444" /> <!-- Fire/Event -->
+                                
+                                <!-- Overlay / Weather -->
+                                <circle cx="45" cy="45" r="10" fill="rgba(255,255,255,0.05)" filter="blur(4px)" />
+                            </svg>
+
+                            <!-- Atmospheric limb -->
+                            <div class="absolute inset-0 rounded-full shadow-[inset_0_0_40px_rgba(0,212,255,0.2)] pointer-events-none"></div>
+                        </div>
+
+                        <!-- Telemetry Callouts -->
+                        <div class="absolute top-12 left-0 lg:-left-12 glass-panel p-3 border-l-2 border-l-[#00F6FF] rounded-r-md min-w-[200px]">
+                            <div class="mono text-[10px] text-[rgba(232,234,237,0.68)] mb-1">TRACK // SEL-093</div>
+                            <div class="mono text-[9px] text-[#00F6FF]">ALT: 38,000 FT | SPD: 450 KT</div>
+                            <div class="mono text-[8px] text-[rgba(232,234,237,0.42)] mt-1">SRC: OpenSky | STAT: LIVE</div>
+                        </div>
+
+                        <div class="absolute bottom-24 right-0 lg:-right-8 glass-panel p-3 border-l-2 border-l-[#F59E0B] rounded-r-md min-w-[200px]">
+                            <div class="mono text-[10px] text-[rgba(232,234,237,0.68)] mb-1">EVENT // THERMAL_ANM</div>
+                            <div class="mono text-[9px] text-[#F59E0B]">CONF: HIGH | EST SPREAD: 4KM</div>
+                            <div class="mono text-[8px] text-[rgba(232,234,237,0.42)] mt-1">SRC: NASA FIRMS | STAT: STALE</div>
+                        </div>
+
+                        <!-- Mock state label -->
+                        <div class="absolute -bottom-8 w-full text-center">
+                            <span class="mono text-[10px] text-[rgba(232,234,237,0.42)] uppercase tracking-widest">Illustrative interface state — not a live session</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Capability Strip -->
+            <section class="max-w-[1440px] mx-auto px-6 mb-32">
+                <div class="border-y border-white/10 py-8 grid grid-cols-2 md:grid-cols-4 gap-8">
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[#F1F5F6] font-medium text-sm">Open Source</span>
+                        <span class="text-[rgba(232,234,237,0.68)] text-xs">MIT-licensed application code</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[#F1F5F6] font-medium text-sm">Local-first</span>
+                        <span class="text-[rgba(232,234,237,0.68)] text-xs">Runs in your browser & Node</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[#F1F5F6] font-medium text-sm">Inspectable Sources</span>
+                        <span class="text-[rgba(232,234,237,0.68)] text-xs">Clear provenance & health</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[#F1F5F6] font-medium text-sm">Extensible Architecture</span>
+                        <span class="text-[rgba(232,234,237,0.68)] text-xs">Add custom layers & tools</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Signal Layer Matrix -->
+            <section id="signals" class="max-w-[1440px] mx-auto px-6 mb-32">
+                <div class="mb-12 border-b border-white/10 pb-6">
+                    <h2 class="text-3xl font-semibold text-[#F1F5F6] mb-4">Signal Layer Matrix</h2>
+                    <p class="text-[rgba(232,234,237,0.68)] max-w-3xl text-sm leading-relaxed">
+                        Public capabilities grounded in documented sources. Coverage, freshness and key requirements vary by provider. Not all layers are globally complete or continuously refreshed.
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-white/5 border border-white/10">
+                    <!-- Aviation -->
+                    <div class="bg-[#0A0A0F] p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:plane" class="text-xl text-[#00D4FF]"></iconify-icon>
+                            <h3 class="text-[#F1F5F6] font-medium text-sm">Aviation</h3>
+                        </div>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs mb-4 min-h-[40px]">Aircraft tracking, route history, and military ADS-B layers.</p>
+                        <div class="border-t border-white/10 pt-4 flex flex-col gap-2">
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Sources</span><span class="mono text-[9px] text-[#F1F5F6]">OpenSky Network</span></div>
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Fallback</span><span class="mono text-[9px] text-[#F1F5F6]">adsb.lol</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Maritime -->
+                    <div class="bg-[#0A0A0F] p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:ship" class="text-xl text-[#00D4FF]"></iconify-icon>
+                            <h3 class="text-[#F1F5F6] font-medium text-sm">Maritime</h3>
+                        </div>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs mb-4 min-h-[40px]">Vessel layer with AIS stream visualization.</p>
+                        <div class="border-t border-white/10 pt-4 flex flex-col gap-2">
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Sources</span><span class="mono text-[9px] text-[#F1F5F6]">AISStream.io</span></div>
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Access</span><span class="mono text-[9px] text-[#F59E0B]">Optional Provider Key</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Orbital -->
+                    <div class="bg-[#0A0A0F] p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:satellite" class="text-xl text-[#00D4FF]"></iconify-icon>
+                            <h3 class="text-[#F1F5F6] font-medium text-sm">Orbital</h3>
+                        </div>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs mb-4 min-h-[40px]">Orbital objects and satellite classes.</p>
+                        <div class="border-t border-white/10 pt-4 flex flex-col gap-2">
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Sources</span><span class="mono text-[9px] text-[#F1F5F6]">CelesTrak OMM/SATCAT</span></div>
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">State</span><span class="mono text-[9px] text-[#00F6FF]">SGP4-derived Positions</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Earth & Environment -->
+                    <div class="bg-[#0A0A0F] p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:cloud-lightning" class="text-xl text-[#00D4FF]"></iconify-icon>
+                            <h3 class="text-[#F1F5F6] font-medium text-sm">Earth & Environment</h3>
+                        </div>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs mb-4 min-h-[40px]">Earthquakes, active fires, weather forecasts and radar layers.</p>
+                        <div class="border-t border-white/10 pt-4 flex flex-col gap-2">
+                            <div class="flex justify-between items-start"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Sources</span><span class="mono text-[9px] text-[#F1F5F6] text-right">USGS, NASA FIRMS,<br>WFIGS/NIFC, NOAA nowCOAST,<br>GFS/ECMWF</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Public Infrastructure -->
+                    <div class="bg-[#0A0A0F] p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:camera" class="text-xl text-[#00D4FF]"></iconify-icon>
+                            <h3 class="text-[#F1F5F6] font-medium text-sm">Public Infrastructure</h3>
+                        </div>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs mb-4 min-h-[40px]">Camera locations, public transit, and infrastructure.</p>
+                        <div class="border-t border-white/10 pt-4 flex flex-col gap-2">
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Sources</span><span class="mono text-[9px] text-[#F1F5F6]">OSM, Municipal, GTFS</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Imagery -->
+                    <div class="bg-[#0A0A0F] p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:image" class="text-xl text-[#00D4FF]"></iconify-icon>
+                            <h3 class="text-[#F1F5F6] font-medium text-sm">Recent Imagery</h3>
+                        </div>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs mb-4 min-h-[40px]">Discover recent satellite scenes and imagery assets.</p>
+                        <div class="border-t border-white/10 pt-4 flex flex-col gap-2">
+                            <div class="flex justify-between items-center"><span class="mono text-[9px] text-[rgba(232,234,237,0.42)] uppercase">Sources</span><span class="mono text-[9px] text-[#F1F5F6]">Sentinel-2/Landsat STAC</span></div>
+                        </div>
+                    </div>
+
+                    <!-- RF / SDR -->
+                    <div class="bg-[#0A0A0F] p-6 md:col-span-2 lg:col-span-3 border-t border-white/5">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <iconify-icon icon="lucide:radio" class="text-xl text-[#00D4FF]"></iconify-icon>
+                                    <h3 class="text-[#F1F5F6] font-medium text-sm">RF / SDR (Local Hardware)</h3>
+                                </div>
+                                <p class="text-[rgba(232,234,237,0.68)] text-xs">Local receiver input for Software Defined Radio hardware. Requires user-connected local hardware configuration.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analyst Workflow -->
+            <section id="workflow" class="max-w-[1440px] mx-auto px-6 mb-32">
+                <div class="mb-12 border-b border-white/10 pb-6">
+                    <span class="mono text-[10px] text-[#00F6FF] uppercase tracking-[0.18em]">02 / ANALYST WORKFLOW</span>
+                    <h2 class="text-3xl font-semibold text-[#F1F5F6] mt-3 mb-4">From signal to context.</h2>
+                    <p class="text-[rgba(232,234,237,0.68)] text-sm leading-relaxed max-w-2xl">
+                        A repeatable spatial workflow: query a scene, inspect its sources, compare layers, replay time, annotate findings and extend the system. Distinguish actual capabilities from user-configured integrations.
+                    </p>
+                </div>
+
+                <div class="grid lg:grid-cols-6 gap-px bg-white/5 border border-white/10">
+                    <div class="bg-[#0A0A0F] p-6 flex flex-col">
+                        <span class="mono text-[10px] text-[#00F6FF] mb-4">01 / QUERY</span>
+                        <h3 class="text-[#F1F5F6] font-medium text-sm mb-2">Voice & Search</h3>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed mt-auto">Natural-language scene queries narrow the active scene.</p>
+                    </div>
+                    <div class="bg-[#0A0A0F] p-6 flex flex-col">
+                        <span class="mono text-[10px] text-[#00F6FF] mb-4">02 / INSPECT</span>
+                        <h3 class="text-[#F1F5F6] font-medium text-sm mb-2">Asset Detail</h3>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed mt-auto">Inspect an object alongside its source and quality context.</p>
+                    </div>
+                    <div class="bg-[#0A0A0F] p-6 flex flex-col">
+                        <span class="mono text-[10px] text-[#00F6FF] mb-4">03 / COMPARE</span>
+                        <h3 class="text-[#F1F5F6] font-medium text-sm mb-2">Cross-layer</h3>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed mt-auto">Overlay independent layers without collapsing attribution.</p>
+                    </div>
+                    <div class="bg-[#0A0A0F] p-6 flex flex-col">
+                        <span class="mono text-[10px] text-[#00F6FF] mb-4">04 / REPLAY</span>
+                        <h3 class="text-[#F1F5F6] font-medium text-sm mb-2">Timeline</h3>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed mt-auto">Move through time-indexed tracks and observations.</p>
+                    </div>
+                    <div class="bg-[#0A0A0F] p-6 flex flex-col">
+                        <span class="mono text-[10px] text-[#00F6FF] mb-4">05 / ANNOTATE</span>
+                        <h3 class="text-[#F1F5F6] font-medium text-sm mb-2">Director Mode</h3>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed mt-auto">Record analyst context separate from provider observations.</p>
+                    </div>
+                    <div class="bg-[#0A0A0F] p-6 flex flex-col">
+                        <span class="mono text-[10px] text-[#00F6FF] mb-4">06 / EXTEND</span>
+                        <h3 class="text-[#F1F5F6] font-medium text-sm mb-2">MCP Server</h3>
+                        <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed mt-auto">Expose context to agents; add new layer adapters.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Provenance Ledger -->
+            <section id="provenance" class="max-w-[1440px] mx-auto px-6 mb-32">
+                <div class="mb-12 border-b border-white/10 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div>
+                        <h2 class="text-3xl font-semibold text-[#F1F5F6] mb-4">Provenance & Feed Integrity</h2>
+                        <p class="text-[rgba(232,234,237,0.68)] max-w-2xl text-sm leading-relaxed">
+                            A source ledger modeling the state of distinct feeds. Regional anomalies in GNSS are indicators, not proof of jamming or spoofing.
+                        </p>
+                    </div>
+                    <div class="inline-block px-3 py-1.5 border border-[#F59E0B]/30 bg-[#F59E0B]/5 rounded-sm">
+                        <span class="mono text-[10px] text-[#F59E0B] uppercase tracking-wider">Illustrative interface state</span>
+                    </div>
+                </div>
+
+                <div class="glass-panel border border-white/10 rounded-sm overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[800px]">
+                        <thead>
+                            <tr class="border-b border-white/10 bg-white/[0.02]">
+                                <th class="px-4 py-3 mono text-[10px] text-[rgba(232,234,237,0.42)] font-medium uppercase">Layer / Source</th>
+                                <th class="px-4 py-3 mono text-[10px] text-[rgba(232,234,237,0.42)] font-medium uppercase">Cadence</th>
+                                <th class="px-4 py-3 mono text-[10px] text-[rgba(232,234,237,0.42)] font-medium uppercase">Coverage / Qualifier</th>
+                                <th class="px-4 py-3 mono text-[10px] text-[rgba(232,234,237,0.42)] font-medium uppercase">State</th>
+                                <th class="px-4 py-3 mono text-[10px] text-[rgba(232,234,237,0.42)] font-medium uppercase">Attribution & Integrity</th>
+                            </tr>
+                        </thead>
+                        <tbody class="mono text-[11px]">
+                            <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                                <td class="px-4 py-4">
+                                    <div class="text-[#F1F5F6]">Aviation</div>
+                                    <div class="text-[rgba(232,234,237,0.42)] mt-1">OpenSky Network</div>
+                                </td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Continuous</td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Global (Receiver dependent)</td>
+                                <td class="px-4 py-4"><span class="text-[#4ADE80]">Feed-dependent</span></td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">CC-BY-NC 4.0 / Fallback enabled</td>
+                            </tr>
+                            <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                                <td class="px-4 py-4">
+                                    <div class="text-[#F1F5F6]">GNSS Integrity</div>
+                                    <div class="text-[rgba(232,234,237,0.42)] mt-1">adsb.lol indicators</div>
+                                </td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Periodic</td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Regional</td>
+                                <td class="px-4 py-4"><span class="text-[#F59E0B]">Estimated</span></td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Indicator only (Uncertainty high)</td>
+                            </tr>
+                            <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                                <td class="px-4 py-4">
+                                    <div class="text-[#F1F5F6]">Active Fires</div>
+                                    <div class="text-[rgba(232,234,237,0.42)] mt-1">NASA FIRMS</div>
+                                </td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Satellite Pass</td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Global Swath</td>
+                                <td class="px-4 py-4"><span class="text-[rgba(232,234,237,0.68)]">Stale</span></td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Public Domain / Thermal Anomaly</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="px-4 py-4">
+                                    <div class="text-[#F1F5F6]">Public Cameras</div>
+                                    <div class="text-[rgba(232,234,237,0.42)] mt-1">Municipal Maps</div>
+                                </td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Static Metadata</td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">City Level</td>
+                                <td class="px-4 py-4"><span class="text-[#EF4444]">Unavailable</span></td>
+                                <td class="px-4 py-4 text-[rgba(232,234,237,0.68)]">Local Terms / Estimated Poses</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Architecture -->
+            <section id="architecture" class="max-w-[1440px] mx-auto px-6 mb-32">
+                <div class="mb-12 border-b border-white/10 pb-6">
+                    <h2 class="text-3xl font-semibold text-[#F1F5F6] mb-4">Architecture</h2>
+                    <p class="text-[rgba(232,234,237,0.68)] max-w-2xl text-sm leading-relaxed">
+                        The shipped baseline is entirely local. Provider credentials are brokered server-side where supported.
+                    </p>
+                </div>
+
+                <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                    <div class="glass-panel p-6 border border-[#00D4FF]/20 flex flex-col">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:monitor" class="text-xl text-[#00F6FF]"></iconify-icon>
+                            <h3 class="text-sm font-medium text-[#F1F5F6]">Local Browser</h3>
+                        </div>
+                        <p class="text-xs text-[rgba(232,234,237,0.68)] mb-4">Cesium-based rendering client.</p>
+                        <div class="mt-auto mono text-[10px] text-[#00F6FF]">BASELINE</div>
+                    </div>
+                    
+                    <div class="glass-panel p-6 border border-[#00D4FF]/20 flex flex-col">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:server" class="text-xl text-[#00F6FF]"></iconify-icon>
+                            <h3 class="text-sm font-medium text-[#F1F5F6]">Local Node Service</h3>
+                        </div>
+                        <p class="text-xs text-[rgba(232,234,237,0.68)] mb-4">Brokers provider keys locally.</p>
+                        <div class="mt-auto mono text-[10px] text-[#00F6FF]">BASELINE</div>
+                    </div>
+
+                    <div class="glass-panel p-6 border border-white/10 flex flex-col">
+                        <div class="flex items-center gap-3 mb-4">
+                            <iconify-icon icon="lucide:globe" class="text-xl text-[rgba(232,234,237,0.42)]"></iconify-icon>
+                            <h3 class="text-sm font-medium text-[#F1F5F6]">Public Source Endpoints</h3>
+                        </div>
+                        <p class="text-xs text-[rgba(232,234,237,0.68)] mb-4">Directly queried or optionally authenticated via your keys.</p>
+                        <div class="mt-auto mono text-[10px] text-[rgba(232,234,237,0.42)]">EXTERNAL</div>
+                    </div>
+                </div>
+
+                <!-- Optional Patterns Band -->
+                <div class="border-t border-white/10 pt-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="mono text-[10px] text-[rgba(232,234,237,0.42)] uppercase tracking-wider">Optional deployment patterns — not enabled by default</span>
+                    </div>
+                    <p class="text-xs text-[rgba(232,234,237,0.68)] max-w-4xl leading-relaxed">
+                        AWS and Cloudflare represent operator-configured extension paths only. AWS resources, Cloudflare services, access controls, DNS/TLS, observability, and cost/security configuration require explicit provisioning and verification. We do not claim current AWS production hosting, Cloudflare Tunnel/public sharing, a hosted GEV endpoint, multi-tenant SaaS, or production certification as deployed defaults.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Responsible Use -->
+            <section id="responsible-use" class="max-w-[1440px] mx-auto px-6 mb-32">
+                <div class="border-t border-white/10 pt-16 grid md:grid-cols-2 lg:grid-cols-3 gap-12">
+                    <div class="lg:col-span-1">
+                        <h2 class="text-2xl font-semibold text-[#F1F5F6] mb-4">Responsible Use & Limitations</h2>
+                    </div>
+                    <div class="lg:col-span-2 grid sm:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-sm font-medium text-[#F1F5F6] mb-3">Entity Scope</h3>
+                            <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed">
+                                GEV models assets, events, infrastructure and systems, not people. There is no named-person search, face recognition or individual tracking capability.
+                            </p>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-medium text-[#F1F5F6] mb-3">Not Operational</h3>
+                            <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed">
+                                This is an exploratory visualization tool, not for navigation, emergency response or safety-critical operations. 
+                            </p>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-medium text-[#F1F5F6] mb-3">Data Uncertainty</h3>
+                            <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed">
+                                Data can be delayed, incomplete, estimated, modeled or wrong. Always verify important information with authoritative sources.
+                            </p>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-medium text-[#F1F5F6] mb-3">Licensing</h3>
+                            <p class="text-[rgba(232,234,237,0.68)] text-xs leading-relaxed">
+                                The underlying application code is MIT-licensed. Data sources retain their respective licenses and attribution requirements.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Final CTA -->
+            <section class="max-w-[1440px] mx-auto px-6">
+                <div class="glass-panel py-16 px-8 border border-white/10 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#00D4FF]/5 to-transparent pointer-events-none"></div>
+                    <div class="relative z-10 max-w-xl">
+                        <h2 class="text-3xl font-semibold text-[#F1F5F6] mb-4">Inspect the Source</h2>
+                        <p class="text-[rgba(232,234,237,0.68)] text-sm mb-0">
+                            View the MSA-83 repository, read setup instructions, and run the visualization environment locally. Distinguish this fork from the upstream project.
+                        </p>
+                    </div>
+                    <a href="https://github.com/MSA-83/gods-eye-view" id="footer-cta-repo" class="relative z-10 whitespace-nowrap inline-flex items-center justify-center gap-3 h-14 px-8 bg-[#F1F5F6] text-[#020306] font-semibold text-sm hover:bg-white transition-colors">
+                        <iconify-icon icon="lucide:github" class="text-lg"></iconify-icon>
+                        MSA-83 Repository
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t border-white/10 bg-[#020306] relative z-20">
+            <div class="max-w-[1440px] mx-auto px-6 py-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-4">
+                    <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/694bc4a4-5881-4b38-9c6c-6ff1b7cae63b/brand-assets/public-logo.svg/logo.svg" alt="God's Eye View Logo" class="w-5 h-5 object-contain opacity-50">
+                    <span class="mono text-[10px] text-[rgba(232,234,237,0.42)] uppercase tracking-wider">
+                        Exploratory Visualization Instance
+                    </span>
+                </div>
+                <div class="flex flex-wrap gap-6 mono text-[10px] text-[rgba(232,234,237,0.68)] uppercase">
+                    <a href="https://github.com/MSA-83/gods-eye-view/blob/main/README.md" id="foot-readme" class="hover:text-[#00F6FF] transition-colors">README</a>
+                    <a href="https://github.com/MSA-83/gods-eye-view/blob/main/DATA_SOURCES.md" id="foot-data" class="hover:text-[#00F6FF] transition-colors">DATA_SOURCES</a>
+                    <a href="https://github.com/MSA-83/gods-eye-view/blob/main/SECURITY.md" id="foot-security" class="hover:text-[#00F6FF] transition-colors">SECURITY</a>
+                    <a href="https://github.com/MSA-83/gods-eye-view/blob/main/LICENSE" id="foot-license" class="hover:text-[#00F6FF] transition-colors">LICENSE</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

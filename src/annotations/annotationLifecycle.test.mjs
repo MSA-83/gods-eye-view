@@ -568,4 +568,3 @@ test('undoClear handles async building-install rejection, cancellation, and time
   await until(() => engine.count() === 0);
   assert.equal(engine.count(), 0, 'cancelled async undoClear install rolls back mark');
 });
-

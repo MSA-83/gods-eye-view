@@ -62,6 +62,25 @@ test('doctor rejects an empty node_modules and requires every direct package', (
   }
 });
 
+test('doctor does not require platform-optional dependencies', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'gev-doctor-optional-deps-'));
+  try {
+    writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({
+        dependencies: { vite: '1.0.0' },
+        optionalDependencies: { '@meri-imperiumi/eccodes-wasm': '^2.48.2' },
+      }),
+    );
+    const vite = path.join(root, 'node_modules', 'vite');
+    mkdirSync(vite, { recursive: true });
+    writeFileSync(path.join(vite, 'package.json'), '{}');
+    assert.equal(hasRequiredDependencies(root), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('placeholder values are never counted as configured credentials', () => {
   assert.equal(isConfiguredValue(''), false);
   assert.equal(isConfiguredValue('your_google_maps_api_key_here'), false);
