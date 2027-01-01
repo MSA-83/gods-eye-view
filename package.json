@@ -698,7 +698,7 @@
     "./layers/wind/source": "./src/layers/wind/source.js",
     "./layers/cyclones/source": "./src/layers/cyclones/source.js",
     "./layers/weather/source": "./src/layers/weather/source.js",
-    "./sources/usgs-landsat-stac": "./src/sources/usgsLandsatStac.js",
+    "./sources/usgs-landsat-stac": "./src/sources/landsatStac.js",
     "./sources/copernicus-stac": "./src/sources/copernicusStac.js"
   },
   "overrides": {
