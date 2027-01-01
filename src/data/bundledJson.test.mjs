@@ -59,7 +59,7 @@ test('bundled JSON: no data pack is imported as a module', async () => {
     [
       'grep',
       '-nE',
-      String.raw`import\(\s*['"][^'"]*local_data/[^'"]*\.json`,
+      String.raw`import[(][[:space:]]*['"][^'"]*local_data/[^'"]*[.]json`,
       '--',
       'src',
       ':!*.test.mjs',
