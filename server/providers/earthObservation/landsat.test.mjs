@@ -82,12 +82,7 @@ function routeFor(hook, options) {
 
 async function call(
   route,
-  {
-    method = 'GET',
-    url = '/',
-    headers = {},
-    remoteAddress = '127.0.0.1',
-  } = {},
+  { method = 'GET', url = '/', headers = {}, remoteAddress = '127.0.0.1' } = {},
 ) {
   const response = {
     statusCode: 200,
@@ -145,8 +140,14 @@ test('normalizes Landsat metadata and response-level href pagination', () => {
     '2026-11-23T12:00:00Z',
   );
   assert.equal(normalized.items.length, 1);
-  assert.equal(normalized.nextCursor, '2026-11-23T09:11:28Z,LC09_TEST,landsat-c2l1');
-  assert.equal(normalized.items[0].metadata.landsatSceneId, 'LC91722202026327LGN00');
+  assert.equal(
+    normalized.nextCursor,
+    '2026-11-23T09:11:28Z,LC09_TEST,landsat-c2l1',
+  );
+  assert.equal(
+    normalized.items[0].metadata.landsatSceneId,
+    'LC91722202026327LGN00',
+  );
   assert.equal(normalized.items[0].metadata.cloudCoverLand, 12.5);
   assert.equal(normalized.items[0].metadata.wrsPath, '172');
   assert.equal(normalized.items[0].provenance.sourceId, 'usgs-landsat-stac');
@@ -167,10 +168,83 @@ test('normalizes Landsat metadata and response-level href pagination', () => {
   assert.equal(malformed.skippedCount, 2);
 });
 
+test('accepts same-origin next-page links with a trailing slash', () => {
+  const normalized = normalizeLandsatSearch(
+    {
+      type: 'FeatureCollection',
+      features: [],
+      links: [
+        {
+          rel: 'next',
+          href: `${SEARCH_URL}/?limit=1&next=2026-11-23T09%3A11%3A28Z%2CLC09_TEST%2Clandsat-c2l1`,
+        },
+      ],
+    },
+    '2026-11-23T12:00:00Z',
+  );
+  assert.equal(
+    normalized.nextCursor,
+    '2026-11-23T09:11:28Z,LC09_TEST,landsat-c2l1',
+  );
+});
+
+test('preserves null and empty Landsat numeric metadata as unknown', () => {
+  const unknown = normalizeLandsatSearch(
+    {
+      type: 'FeatureCollection',
+      features: [
+        {
+          ...item,
+          properties: {
+            ...item.properties,
+            'landsat:cloud_cover_land': null,
+            'view:sun_azimuth': '',
+            'view:sun_elevation': null,
+            'view:off_nadir': '   ',
+            'proj:epsg': null,
+          },
+        },
+      ],
+    },
+    '2026-11-23T12:00:00Z',
+  );
+  assert.equal(unknown.items[0].metadata.cloudCoverLand, null);
+  assert.equal(unknown.items[0].metadata.sunAzimuth, null);
+  assert.equal(unknown.items[0].metadata.sunElevation, null);
+  assert.equal(unknown.items[0].metadata.offNadir, null);
+  assert.equal(unknown.items[0].metadata.epsg, null);
+
+  const zero = normalizeLandsatSearch(
+    {
+      type: 'FeatureCollection',
+      features: [
+        {
+          ...item,
+          properties: {
+            ...item.properties,
+            'landsat:cloud_cover_land': 0,
+            'view:sun_azimuth': 0,
+            'view:sun_elevation': 0,
+            'view:off_nadir': 0,
+            'proj:epsg': 0,
+          },
+        },
+      ],
+    },
+    '2026-11-23T12:00:00Z',
+  );
+  assert.equal(zero.items[0].metadata.cloudCoverLand, 0);
+  assert.equal(zero.items[0].metadata.sunAzimuth, 0);
+  assert.equal(zero.items[0].metadata.sunElevation, 0);
+  assert.equal(zero.items[0].metadata.offNadir, 0);
+  assert.equal(zero.items[0].metadata.epsg, 0);
+});
+
 for (const hook of ['configureServer', 'configurePreviewServer']) {
   test(`${hook}: public status, same-site gate, and method validation`, async () => {
     const route = routeFor(hook, {
-      fetchImpl: async () => assert.fail('status and rejected requests must not query upstream'),
+      fetchImpl: async () =>
+        assert.fail('status and rejected requests must not query upstream'),
     });
     const status = await call(route, { url: '/status' });
     assert.equal(status.statusCode, 200);
@@ -181,7 +255,11 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
       cacheEntries: 0,
     });
     assert.equal((await call(route, { method: 'POST' })).statusCode, 405);
-    assert.equal((await call(route, { headers: { origin: 'https://foreign.example' } })).statusCode, 403);
+    assert.equal(
+      (await call(route, { headers: { origin: 'https://foreign.example' } }))
+        .statusCode,
+      403,
+    );
   });
 }
 
@@ -222,10 +300,17 @@ test('returns stale cached metadata and sanitized upstream errors', async () => 
     now: () => nowMs,
     fetchImpl: async () => {
       if (fail) return jsonResponse({ error: 'provider details' }, 503);
-      return jsonResponse({ type: 'FeatureCollection', features: [item], links: [] });
+      return jsonResponse({
+        type: 'FeatureCollection',
+        features: [item],
+        links: [],
+      });
     },
   });
-  assert.equal((await call(route, { remoteAddress: '127.0.0.12' })).statusCode, 200);
+  assert.equal(
+    (await call(route, { remoteAddress: '127.0.0.12' })).statusCode,
+    200,
+  );
   fail = true;
   nowMs += 6 * 60_000;
   const stale = await call(route, { remoteAddress: '127.0.0.12' });

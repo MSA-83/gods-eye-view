@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
   buildDataset,
   buildTrainingSamples,
   createCapture,
+  extractRecords,
+  isCapturePayloadHashValid,
+  isCaptureManifestRowValid,
   persistCapture,
+  redactSecrets,
   readManifest,
 } from './archive.js';
 
@@ -52,6 +56,36 @@ test('capture redacts secret fields, canonicalizes payload and records a SHA-256
   );
 });
 
+test('capture rejects common secret-key names and oversized arrays', () => {
+  const capture = createCapture({
+    ...base,
+    payload: {
+      token: 'do-not-store',
+      secret: 'do-not-store',
+      signature: 'do-not-store',
+      sig: 'do-not-store',
+      kept: 'visible',
+    },
+  });
+  assert.deepEqual(capture.payload, { kept: 'visible' });
+  assert.throws(
+    () => redactSecrets({ rows: Array.from({ length: 10001 }, () => 1) }),
+    /capture_array_too_large/,
+  );
+});
+
+test('OpenAQ top-level readings become separate training records', () => {
+  const payload = {
+    readings: [
+      { id: 'reading-1', observed_at: '2026-12-07T19:00:00Z', value: 12 },
+      { id: 'reading-2', observed_at: '2026-12-07T20:00:00Z', value: 18 },
+    ],
+  };
+  assert.equal(extractRecords(payload).length, 2);
+  const capture = createCapture({ ...base, payload });
+  assert.equal(buildTrainingSamples([capture]).length, 2);
+});
+
 test('capture rejects non-HTTPS provenance URLs and oversized payloads', () => {
   assert.throws(() =>
     createCapture({ ...base, sourceUrl: 'http://example.test', payload: {} }),
@@ -85,6 +119,85 @@ test('archive writes immutable content once and deduplicates repeat captures', a
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('retry repairs a capture left behind before its manifest append', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-orphan-capture-'));
+  try {
+    const capture = createCapture({
+      ...base,
+      payload: { events: [{ id: 'orphan' }] },
+    });
+    const relativePath = path.join(
+      'archive',
+      'noaa-swpc',
+      '2026',
+      '12',
+      `${capture.payloadSha256}.json`,
+    );
+    const filePath = path.join(root, relativePath);
+    await mkdir(path.dirname(filePath), { recursive: true });
+    await writeFile(filePath, JSON.stringify(capture, null, 2) + '\n');
+
+    const result = await persistCapture(root, capture);
+
+    assert.equal(result.deduplicated, true);
+    assert.equal((await readManifest(root)).length, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('capture payload hashes detect modified archive content', () => {
+  const capture = createCapture({ ...base, payload: { events: [{ id: 1 }] } });
+  assert.equal(isCapturePayloadHashValid(capture, capture.payloadSha256), true);
+  assert.equal(
+    isCapturePayloadHashValid(
+      { ...capture, payload: { events: [{ id: 2 }] } },
+      capture.payloadSha256,
+    ),
+    false,
+  );
+});
+
+test('capture manifest metadata and canonical payload hash must match', () => {
+  const capture = createCapture({
+    ...base,
+    payload: { readings: [{ id: 1, value: 12 }] },
+  });
+  const row = {
+    path: 'archive/noaa-swpc/2026/12/' + capture.payloadSha256 + '.json',
+    sourceId: capture.source.id,
+    sourceUrl: capture.source.sourceUrl,
+    sourceVersion: capture.source.sourceVersion,
+    sourceType: capture.provenance.sourceType,
+    license: capture.source.license,
+    attribution: capture.source.attribution,
+    retrievedAt: capture.provenance.retrievedAt,
+    recordId: capture.provenance.recordId,
+    eventTime: capture.provenance.eventTime,
+    publishedAt: capture.provenance.publishedAt,
+    payloadSha256: capture.payloadSha256,
+    payloadBytes: capture.payloadBytes,
+    recordCount: capture.recordCount,
+    request: capture.request,
+    schemaVersion: capture.schemaVersion,
+  };
+  assert.equal(isCaptureManifestRowValid(capture, row), true);
+  assert.equal(
+    isCaptureManifestRowValid(capture, {
+      ...row,
+      recordCount: row.recordCount + 1,
+    }),
+    false,
+  );
+  assert.equal(
+    isCapturePayloadHashValid(
+      { ...capture, payload: { readings: [{ id: 1, value: 99 }] } },
+      row.payloadSha256,
+    ),
+    false,
+  );
 });
 
 test('training samples exclude exact geometry and remain explicitly unlabelled', () => {

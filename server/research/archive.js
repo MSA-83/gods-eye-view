@@ -14,7 +14,7 @@ import { createProvenanceEnvelope } from '../providers/common/osintEvidence.js';
 export const ARCHIVE_SCHEMA_VERSION = 1;
 export const MAX_CAPTURE_BYTES = 8 * 1024 * 1024;
 const SECRET_KEY =
-  /(?:api.?key|access.?token|auth(?:orization)?|bearer|client.?secret|cookie|credential|password|private.?key|refresh.?token|signed.?url)/i;
+  /(?:api.?key|access.?token|auth(?:orization)?|bearer|client.?secret|cookie|credential|password|private.?key|refresh.?token|signed.?url|^token$|^secret$|^signature$|^sig$)/i;
 const COORDINATE_KEY =
   /^(?:lat|lon|lng|latitude|longitude|coordinates?|geometry|position|bbox)$/i;
 
@@ -32,6 +32,37 @@ export function canonicalJson(value) {
   );
 }
 
+export function isCapturePayloadHashValid(capture, expectedHash) {
+  return (
+    typeof expectedHash === 'string' &&
+    capture?.payloadSha256 === expectedHash &&
+    createHash('sha256')
+      .update(canonicalJson(capture.payload))
+      .digest('hex') === expectedHash
+  );
+}
+
+export function isCaptureManifestRowValid(capture, row) {
+  return (
+    capture?.schemaVersion === ARCHIVE_SCHEMA_VERSION &&
+    row?.schemaVersion === ARCHIVE_SCHEMA_VERSION &&
+    capture.source?.id === row.sourceId &&
+    capture.source?.sourceUrl === row.sourceUrl &&
+    (capture.source?.sourceVersion || null) === (row.sourceVersion || null) &&
+    capture.provenance?.sourceType === row.sourceType &&
+    (capture.source?.license || null) === (row.license || null) &&
+    (capture.source?.attribution || null) === (row.attribution || null) &&
+    capture.provenance?.retrievedAt === row.retrievedAt &&
+    (capture.provenance?.recordId || null) === (row.recordId || null) &&
+    (capture.provenance?.eventTime || null) === (row.eventTime || null) &&
+    (capture.provenance?.publishedAt || null) === (row.publishedAt || null) &&
+    capture.payloadSha256 === row.payloadSha256 &&
+    capture.payloadBytes === row.payloadBytes &&
+    capture.recordCount === row.recordCount &&
+    canonicalJson(capture.request) === canonicalJson(row.request)
+  );
+}
+
 function redactText(value) {
   return value
     .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]')
@@ -44,8 +75,10 @@ function redactText(value) {
 
 export function redactSecrets(value, depth = 0) {
   if (depth > 12) return '[depth-limit]';
-  if (Array.isArray(value))
-    return value.slice(0, 10000).map((item) => redactSecrets(item, depth + 1));
+  if (Array.isArray(value)) {
+    if (value.length > 10000) throw new RangeError('capture_array_too_large');
+    return value.map((item) => redactSecrets(item, depth + 1));
+  }
   if (typeof value === 'string') return redactText(value);
   if (!value || typeof value !== 'object') return value;
   const output = {};
@@ -117,6 +150,35 @@ async function atomicWrite(filePath, content) {
   await rename(temporary, filePath);
 }
 
+function captureManifestRow(relativePath, capture) {
+  return {
+    path: relativePath,
+    sourceId: capture.source.id,
+    retrievedAt: capture.provenance.retrievedAt,
+    payloadSha256: capture.payloadSha256,
+    payloadBytes: capture.payloadBytes,
+    recordCount: capture.recordCount,
+    sourceUrl: capture.provenance.sourceUrl,
+    sourceVersion: capture.provenance.sourceVersion || null,
+    sourceType: capture.provenance.sourceType,
+    license: capture.provenance.license || null,
+    attribution: capture.provenance.attribution || null,
+    recordId: capture.provenance.recordId || null,
+    eventTime: capture.provenance.eventTime || null,
+    publishedAt: capture.provenance.publishedAt || null,
+    request: capture.request,
+    schemaVersion: capture.schemaVersion,
+  };
+}
+
+async function appendCaptureManifest(rootDir, relativePath, capture) {
+  await appendFile(
+    path.join(rootDir, 'manifest.jsonl'),
+    JSON.stringify(captureManifestRow(relativePath, capture)) + '\n',
+    { mode: 0o600 },
+  );
+}
+
 export async function persistCapture(rootDir, capture) {
   const sourceId = safeSourceId(capture?.source?.id);
   if (capture?.schemaVersion !== ARCHIVE_SCHEMA_VERSION)
@@ -131,41 +193,40 @@ export async function persistCapture(rootDir, capture) {
     capture.payloadSha256 + '.json',
   );
   const filePath = path.join(rootDir, ...relativePath.split('/'));
+  await mkdir(rootDir, { recursive: true });
+  let existing = false;
   try {
     await stat(filePath);
+    existing = true;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  if (existing) {
+    let stored;
+    try {
+      stored = JSON.parse(await readFile(filePath, 'utf8'));
+    } catch {
+      throw new Error('archive_capture_invalid');
+    }
+    if (!isCapturePayloadHashValid(stored, capture.payloadSha256))
+      throw new Error('archive_payload_hash_mismatch');
+    const manifest = await readManifest(rootDir);
+    if (manifest.some((row) => row.path === relativePath)) {
+      return {
+        path: relativePath,
+        sha256: capture.payloadSha256,
+        deduplicated: true,
+      };
+    }
+    await appendCaptureManifest(rootDir, relativePath, stored);
     return {
       path: relativePath,
       sha256: capture.payloadSha256,
       deduplicated: true,
     };
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
   }
   await atomicWrite(filePath, JSON.stringify(capture, null, 2) + '\n');
-  const manifestPath = path.join(rootDir, 'manifest.jsonl');
-  await mkdir(rootDir, { recursive: true });
-  await appendFile(
-    manifestPath,
-    JSON.stringify({
-      path: relativePath,
-      sourceId,
-      retrievedAt: capture.provenance.retrievedAt,
-      payloadSha256: capture.payloadSha256,
-      payloadBytes: capture.payloadBytes,
-      recordCount: capture.recordCount,
-      sourceUrl: capture.provenance.sourceUrl,
-      sourceVersion: capture.provenance.sourceVersion || null,
-      sourceType: capture.provenance.sourceType,
-      license: capture.provenance.license || null,
-      attribution: capture.provenance.attribution || null,
-      recordId: capture.provenance.recordId || null,
-      eventTime: capture.provenance.eventTime || null,
-      publishedAt: capture.provenance.publishedAt || null,
-      request: capture.request,
-      schemaVersion: capture.schemaVersion,
-    }) + '\n',
-    { mode: 0o600 },
-  );
+  await appendCaptureManifest(rootDir, relativePath, capture);
   return {
     path: relativePath,
     sha256: capture.payloadSha256,
@@ -243,7 +304,14 @@ export async function readManifest(rootDir) {
 }
 
 export function extractRecords(payload) {
-  for (const key of ['events', 'items', 'observations', 'records', 'results']) {
+  for (const key of [
+    'events',
+    'items',
+    'observations',
+    'records',
+    'results',
+    'readings',
+  ]) {
     if (Array.isArray(payload?.[key])) return payload[key];
   }
   if (payload?.sources && typeof payload.sources === 'object') {
@@ -448,19 +516,9 @@ export async function buildDataset(
       if (error.code === 'ENOENT') throw new Error('archive_capture_missing');
       throw error;
     }
-    if (
-      capture.schemaVersion !== ARCHIVE_SCHEMA_VERSION ||
-      capture.source?.id !== row.sourceId ||
-      capture.provenance?.retrievedAt !== row.retrievedAt ||
-      capture.payloadBytes !== row.payloadBytes ||
-      capture.recordCount !== row.recordCount ||
-      capture.payloadSha256 !== row.payloadSha256
-    )
+    if (!isCaptureManifestRowValid(capture, row))
       throw new Error('archive_manifest_capture_mismatch');
-    const actual = createHash('sha256')
-      .update(canonicalJson(capture.payload))
-      .digest('hex');
-    if (actual !== capture.payloadSha256)
+    if (!isCapturePayloadHashValid(capture, row.payloadSha256))
       throw new Error('archive_payload_hash_mismatch');
     captures.push(capture);
   }
