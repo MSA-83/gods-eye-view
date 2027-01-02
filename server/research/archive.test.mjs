@@ -185,6 +185,29 @@ test('capture manifest metadata and canonical payload hash must match', () => {
   assert.equal(isCaptureManifestRowValid(capture, row), true);
   assert.equal(
     isCaptureManifestRowValid(capture, {
+      path: row.path,
+      sourceId: row.sourceId,
+      retrievedAt: row.retrievedAt,
+      payloadSha256: row.payloadSha256,
+      payloadBytes: row.payloadBytes,
+      recordCount: row.recordCount,
+      sourceUrl: 'https://different.example/data',
+    }),
+    false,
+  );
+  assert.equal(
+    isCaptureManifestRowValid(capture, {
+      path: row.path,
+      sourceId: row.sourceId,
+      retrievedAt: row.retrievedAt,
+      payloadSha256: row.payloadSha256,
+      payloadBytes: row.payloadBytes,
+      recordCount: row.recordCount,
+    }),
+    true,
+  );
+  assert.equal(
+    isCaptureManifestRowValid(capture, {
       ...row,
       recordCount: row.recordCount + 1,
     }),
@@ -444,6 +467,21 @@ test('manifest validation rejects malformed entries and missing capture files', 
           schemaVersion: 1,
           sourceUrl: 'http://unsafe.example',
           sourceType: 'context',
+        }) + '\n',
+      ),
+    );
+    await assert.rejects(readManifest(root), /invalid_manifest_metadata/);
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(
+        path.join(root, 'manifest.jsonl'),
+        JSON.stringify({
+          path: 'archive/noaa-swpc/2026/12/' + 'a'.repeat(64) + '.json',
+          sourceId: 'noaa-swpc',
+          retrievedAt: '2026-12-07T20:00:00.000Z',
+          payloadSha256: 'a'.repeat(64),
+          payloadBytes: 2,
+          recordCount: 1,
+          sourceUrl: 'http://unsafe.example',
         }) + '\n',
       ),
     );

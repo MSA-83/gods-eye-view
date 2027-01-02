@@ -53,19 +53,36 @@ export function isCaptureManifestRowValid(capture, row) {
   ) {
     return false;
   }
-  if (row?.schemaVersion == null) return true;
-  return (
-    row.schemaVersion === ARCHIVE_SCHEMA_VERSION &&
-    capture.source?.sourceUrl === row.sourceUrl &&
-    (capture.source?.sourceVersion || null) === (row.sourceVersion || null) &&
-    capture.provenance?.sourceType === row.sourceType &&
-    (capture.source?.license || null) === (row.license || null) &&
-    (capture.source?.attribution || null) === (row.attribution || null) &&
-    (capture.provenance?.recordId || null) === (row.recordId || null) &&
-    (capture.provenance?.eventTime || null) === (row.eventTime || null) &&
-    (capture.provenance?.publishedAt || null) === (row.publishedAt || null) &&
-    canonicalJson(capture.request) === canonicalJson(row.request)
-  );
+  if (row?.schemaVersion != null &&
+      row.schemaVersion !== ARCHIVE_SCHEMA_VERSION) {
+    return false;
+  }
+  const optionalMatches =
+    (!Object.hasOwn(row, 'sourceUrl') ||
+      capture.source?.sourceUrl === row.sourceUrl) &&
+    (!Object.hasOwn(row, 'sourceVersion') ||
+      (capture.source?.sourceVersion || null) === (row.sourceVersion || null)) &&
+    (!Object.hasOwn(row, 'sourceType') ||
+      capture.provenance?.sourceType === row.sourceType) &&
+    (!Object.hasOwn(row, 'license') ||
+      (capture.source?.license || null) === (row.license || null)) &&
+    (!Object.hasOwn(row, 'attribution') ||
+      (capture.source?.attribution || null) === (row.attribution || null)) &&
+    (!Object.hasOwn(row, 'recordId') ||
+      (capture.provenance?.recordId || null) === (row.recordId || null)) &&
+    (!Object.hasOwn(row, 'eventTime') ||
+      (capture.provenance?.eventTime || null) === (row.eventTime || null)) &&
+    (!Object.hasOwn(row, 'publishedAt') ||
+      (capture.provenance?.publishedAt || null) === (row.publishedAt || null)) &&
+    (!Object.hasOwn(row, 'request') ||
+      canonicalJson(capture.request) === canonicalJson(row.request));
+  if (row?.schemaVersion != null) {
+    return optionalMatches &&
+      typeof row.sourceUrl === 'string' &&
+      (row.request == null ||
+        (typeof row.request === 'object' && !Array.isArray(row.request)));
+  }
+  return optionalMatches;
 }
 
 function redactText(value) {
@@ -300,6 +317,41 @@ export async function readManifest(rootDir) {
         });
       } catch {
         throw new TypeError('invalid_manifest_metadata');
+      }
+    } else {
+      if (
+        (row.request != null &&
+          (typeof row.request !== 'object' || Array.isArray(row.request)))
+      ) {
+        throw new TypeError('invalid_manifest_metadata');
+      }
+      const hasLegacyMetadata = [
+        'sourceUrl',
+        'sourceVersion',
+        'sourceType',
+        'license',
+        'attribution',
+        'recordId',
+        'eventTime',
+        'publishedAt',
+      ].some((key) => Object.hasOwn(row, key));
+      if (hasLegacyMetadata) {
+        try {
+          createProvenanceEnvelope({
+            sourceId: row.sourceId,
+            sourceUrl: row.sourceUrl || 'https://legacy.example.invalid',
+            retrievedAt: row.retrievedAt,
+            sourceVersion: row.sourceVersion,
+            sourceType: row.sourceType,
+            license: row.license,
+            attribution: row.attribution,
+            recordId: row.recordId,
+            eventTime: row.eventTime,
+            publishedAt: row.publishedAt,
+          });
+        } catch {
+          throw new TypeError('invalid_manifest_metadata');
+        }
       }
     }
     rows.push(row);
