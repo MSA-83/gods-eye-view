@@ -30,7 +30,7 @@ God’s Eye View™ is a trademark of Metaversity LLC, used under license by Hal
 
 <div align="center">
 
-**[Quick Start](#-quick-start) · [What It Does](#️-what-this-thing-does) · [First Five Minutes](#-the-first-five-minutes) · [Talk to It](#️-talk-to-it) · [What's Live](#️-whats-on-the-globe) · [Keys & Costs](#-api-keys) · [Contributing](CONTRIBUTING.md)**
+**[Quick Start](#-quick-start) · [Usage](#usage) · [What It Does](#️-what-this-thing-does) · [First Five Minutes](#-the-first-five-minutes) · [Talk to It](#️-talk-to-it) · [What's Live](#️-whats-on-the-globe) · [Keys & Costs](#-api-keys) · [Contributing](CONTRIBUTING.md)**
 
 </div>
 
@@ -351,6 +351,21 @@ The server binds to **localhost** on both paths, and Provider Settings answers
 requests only from your machine. Browser-side keys (Google Maps, Cesium ion)
 must be restricted at their providers — [SECURITY.md](SECURITY.md) shows how,
 and it carries the LAN-sharing rules alongside [Keys & Costs](#-api-keys).
+
+---
+
+## Usage
+
+From the repository root, start the app:
+
+```bash
+npm run dev
+```
+
+Open the **Local** URL Vite prints (normally **http://localhost:4173**) and
+choose **Explore Manually** on the first-run panel. The browser then shows the
+3D globe with keyless terrain and Esri World Imagery (or OpenStreetMap if Esri
+is unreachable). No account or API keys are needed for this workflow.
 
 ---
 
