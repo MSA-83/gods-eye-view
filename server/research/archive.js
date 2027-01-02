@@ -23,6 +23,7 @@ const SECRET_KEY =
   /(?:api.?key|access.?token|auth(?:orization)?|bearer|client.?secret|cookie|credential|password|private.?key|refresh.?token|signed.?url|^token$|^secret$|^signature$|^sig$)/i;
 const COORDINATE_KEY =
   /^(?:lat|lon|lng|latitude|longitude|coordinates?|geometry|position|bbox)$/i;
+const LEGACY_FALLBACK_URL = 'https://legacy.example.invalid';
 
 function validateOptionalManifestMetadata(row) {
   if (
@@ -65,11 +66,24 @@ function validateOptionalManifestMetadata(row) {
     }
   }
 
-  if (Object.hasOwn(row, 'sourceUrl') && row.sourceUrl != null) {
+  const legacyProvenanceKeys = [
+    'sourceUrl',
+    'sourceVersion',
+    'sourceType',
+    'license',
+    'attribution',
+    'recordId',
+    'eventTime',
+    'publishedAt',
+  ];
+  if (legacyProvenanceKeys.some((key) => Object.hasOwn(row, key))) {
     try {
       createProvenanceEnvelope({
         sourceId: row.sourceId,
-        sourceUrl: row.sourceUrl,
+        sourceUrl:
+          typeof row.sourceUrl === 'string' && row.sourceUrl
+            ? row.sourceUrl
+            : LEGACY_FALLBACK_URL,
         retrievedAt: row.retrievedAt,
         sourceVersion: row.sourceVersion,
         sourceType: row.sourceType,
@@ -148,19 +162,7 @@ export function isCaptureManifestRowValid(capture, row) {
     (!Object.hasOwn(row, 'request') ||
       canonicalJson(capture.request) === canonicalJson(row.request));
   if (row?.schemaVersion != null) {
-    const requiredMetadata = [
-      'sourceUrl',
-      'sourceVersion',
-      'sourceType',
-      'license',
-      'attribution',
-      'recordId',
-      'eventTime',
-      'publishedAt',
-      'request',
-    ];
     return (
-      requiredMetadata.every((key) => Object.hasOwn(row, key)) &&
       optionalMatches &&
       typeof row.sourceUrl === 'string' &&
       typeof row.sourceType === 'string' &&
@@ -266,7 +268,7 @@ function captureManifestRow(relativePath, capture) {
     payloadSha256: capture.payloadSha256,
     payloadBytes: capture.payloadBytes,
     recordCount: capture.recordCount,
-    sourceUrl: capture.provenance.sourceUrl,
+    sourceUrl: capture.source.sourceUrl,
     sourceVersion: capture.provenance.sourceVersion || null,
     sourceType: capture.provenance.sourceType,
     license: capture.provenance.license || null,
@@ -324,6 +326,9 @@ export async function persistCapture(rootDir, capture) {
       stored.payloadBytes !== payloadBytes ||
       stored.recordCount !== recordCount
     ) {
+      throw new Error('archive_capture_metadata_mismatch');
+    }
+    if (stored.source?.sourceUrl !== stored.provenance?.sourceUrl) {
       throw new Error('archive_capture_metadata_mismatch');
     }
     if (
@@ -401,39 +406,26 @@ export async function readManifest(rootDir) {
       if (
         row.schemaVersion !== ARCHIVE_SCHEMA_VERSION ||
         typeof row.sourceUrl !== 'string' ||
+        typeof row.sourceType !== 'string' ||
         (row.request != null &&
           (typeof row.request !== 'object' || Array.isArray(row.request)))
       )
         throw new TypeError('invalid_manifest_metadata');
-      const requiredMetadata = [
-        'sourceUrl',
+      try {
+        validateOptionalManifestMetadata(row);
+      } catch {
+        throw new TypeError('invalid_manifest_metadata');
+      }
+      for (const key of [
         'sourceVersion',
-        'sourceType',
         'license',
         'attribution',
         'recordId',
         'eventTime',
         'publishedAt',
         'request',
-      ];
-      if (!requiredMetadata.every((key) => Object.hasOwn(row, key))) {
-        throw new TypeError('invalid_manifest_metadata');
-      }
-      try {
-        createProvenanceEnvelope({
-          sourceId: row.sourceId,
-          sourceUrl: row.sourceUrl,
-          retrievedAt: row.retrievedAt,
-          sourceVersion: row.sourceVersion,
-          sourceType: row.sourceType,
-          license: row.license,
-          attribution: row.attribution,
-          recordId: row.recordId,
-          eventTime: row.eventTime,
-          publishedAt: row.publishedAt,
-        });
-      } catch {
-        throw new TypeError('invalid_manifest_metadata');
+      ]) {
+        if (!Object.hasOwn(row, key)) row[key] = null;
       }
     } else {
       validateOptionalManifestMetadata(row);
