@@ -13,10 +13,77 @@ import { createProvenanceEnvelope } from '../providers/common/osintEvidence.js';
 
 export const ARCHIVE_SCHEMA_VERSION = 1;
 export const MAX_CAPTURE_BYTES = 8 * 1024 * 1024;
+const SOURCE_TYPES = new Set([
+  'observation',
+  'source-assertion',
+  'context',
+  'derived',
+]);
 const SECRET_KEY =
   /(?:api.?key|access.?token|auth(?:orization)?|bearer|client.?secret|cookie|credential|password|private.?key|refresh.?token|signed.?url|^token$|^secret$|^signature$|^sig$)/i;
 const COORDINATE_KEY =
   /^(?:lat|lon|lng|latitude|longitude|coordinates?|geometry|position|bbox)$/i;
+
+function validateOptionalManifestMetadata(row) {
+  if (
+    row.request != null &&
+    (typeof row.request !== 'object' || Array.isArray(row.request))
+  ) {
+    throw new TypeError('invalid_manifest_metadata');
+  }
+
+  for (const key of [
+    'sourceUrl',
+    'sourceVersion',
+    'sourceType',
+    'license',
+    'attribution',
+    'recordId',
+    'eventTime',
+    'publishedAt',
+  ]) {
+    if (!Object.hasOwn(row, key)) continue;
+    if (row[key] != null && typeof row[key] !== 'string') {
+      throw new TypeError('invalid_manifest_metadata');
+    }
+  }
+
+  if (
+    Object.hasOwn(row, 'sourceType') &&
+    row.sourceType != null &&
+    !SOURCE_TYPES.has(row.sourceType)
+  ) {
+    throw new TypeError('invalid_manifest_metadata');
+  }
+  for (const key of ['eventTime', 'publishedAt']) {
+    if (
+      Object.hasOwn(row, key) &&
+      row[key] != null &&
+      !Number.isFinite(Date.parse(row[key]))
+    ) {
+      throw new TypeError('invalid_manifest_metadata');
+    }
+  }
+
+  if (Object.hasOwn(row, 'sourceUrl') && row.sourceUrl != null) {
+    try {
+      createProvenanceEnvelope({
+        sourceId: row.sourceId,
+        sourceUrl: row.sourceUrl,
+        retrievedAt: row.retrievedAt,
+        sourceVersion: row.sourceVersion,
+        sourceType: row.sourceType,
+        license: row.license,
+        attribution: row.attribution,
+        recordId: row.recordId,
+        eventTime: row.eventTime,
+        publishedAt: row.publishedAt,
+      });
+    } catch {
+      throw new TypeError('invalid_manifest_metadata');
+    }
+  }
+}
 
 export function canonicalJson(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
@@ -53,15 +120,18 @@ export function isCaptureManifestRowValid(capture, row) {
   ) {
     return false;
   }
-  if (row?.schemaVersion != null &&
-      row.schemaVersion !== ARCHIVE_SCHEMA_VERSION) {
+  if (
+    row?.schemaVersion != null &&
+    row.schemaVersion !== ARCHIVE_SCHEMA_VERSION
+  ) {
     return false;
   }
   const optionalMatches =
     (!Object.hasOwn(row, 'sourceUrl') ||
       capture.source?.sourceUrl === row.sourceUrl) &&
     (!Object.hasOwn(row, 'sourceVersion') ||
-      (capture.source?.sourceVersion || null) === (row.sourceVersion || null)) &&
+      (capture.source?.sourceVersion || null) ===
+        (row.sourceVersion || null)) &&
     (!Object.hasOwn(row, 'sourceType') ||
       capture.provenance?.sourceType === row.sourceType) &&
     (!Object.hasOwn(row, 'license') ||
@@ -73,14 +143,31 @@ export function isCaptureManifestRowValid(capture, row) {
     (!Object.hasOwn(row, 'eventTime') ||
       (capture.provenance?.eventTime || null) === (row.eventTime || null)) &&
     (!Object.hasOwn(row, 'publishedAt') ||
-      (capture.provenance?.publishedAt || null) === (row.publishedAt || null)) &&
+      (capture.provenance?.publishedAt || null) ===
+        (row.publishedAt || null)) &&
     (!Object.hasOwn(row, 'request') ||
       canonicalJson(capture.request) === canonicalJson(row.request));
   if (row?.schemaVersion != null) {
-    return optionalMatches &&
+    const requiredMetadata = [
+      'sourceUrl',
+      'sourceVersion',
+      'sourceType',
+      'license',
+      'attribution',
+      'recordId',
+      'eventTime',
+      'publishedAt',
+      'request',
+    ];
+    return (
+      requiredMetadata.every((key) => Object.hasOwn(row, key)) &&
+      optionalMatches &&
       typeof row.sourceUrl === 'string' &&
+      typeof row.sourceType === 'string' &&
+      SOURCE_TYPES.has(row.sourceType) &&
       (row.request == null ||
-        (typeof row.request === 'object' && !Array.isArray(row.request)));
+        (typeof row.request === 'object' && !Array.isArray(row.request)))
+    );
   }
   return optionalMatches;
 }
@@ -231,6 +318,22 @@ export async function persistCapture(rootDir, capture) {
     }
     if (!isCapturePayloadHashValid(stored, capture.payloadSha256))
       throw new Error('archive_payload_hash_mismatch');
+    const payloadBytes = Buffer.byteLength(canonicalJson(stored.payload));
+    const recordCount = extractRecords(stored.payload).length;
+    if (
+      stored.payloadBytes !== payloadBytes ||
+      stored.recordCount !== recordCount
+    ) {
+      throw new Error('archive_capture_metadata_mismatch');
+    }
+    if (
+      !isCaptureManifestRowValid(
+        capture,
+        captureManifestRow(relativePath, stored),
+      )
+    ) {
+      throw new Error('archive_capture_metadata_mismatch');
+    }
     const manifest = await readManifest(rootDir);
     if (manifest.some((row) => row.path === relativePath)) {
       return {
@@ -302,6 +405,20 @@ export async function readManifest(rootDir) {
           (typeof row.request !== 'object' || Array.isArray(row.request)))
       )
         throw new TypeError('invalid_manifest_metadata');
+      const requiredMetadata = [
+        'sourceUrl',
+        'sourceVersion',
+        'sourceType',
+        'license',
+        'attribution',
+        'recordId',
+        'eventTime',
+        'publishedAt',
+        'request',
+      ];
+      if (!requiredMetadata.every((key) => Object.hasOwn(row, key))) {
+        throw new TypeError('invalid_manifest_metadata');
+      }
       try {
         createProvenanceEnvelope({
           sourceId: row.sourceId,
@@ -319,40 +436,7 @@ export async function readManifest(rootDir) {
         throw new TypeError('invalid_manifest_metadata');
       }
     } else {
-      if (
-        (row.request != null &&
-          (typeof row.request !== 'object' || Array.isArray(row.request)))
-      ) {
-        throw new TypeError('invalid_manifest_metadata');
-      }
-      const hasLegacyMetadata = [
-        'sourceUrl',
-        'sourceVersion',
-        'sourceType',
-        'license',
-        'attribution',
-        'recordId',
-        'eventTime',
-        'publishedAt',
-      ].some((key) => Object.hasOwn(row, key));
-      if (hasLegacyMetadata) {
-        try {
-          createProvenanceEnvelope({
-            sourceId: row.sourceId,
-            sourceUrl: row.sourceUrl || 'https://legacy.example.invalid',
-            retrievedAt: row.retrievedAt,
-            sourceVersion: row.sourceVersion,
-            sourceType: row.sourceType,
-            license: row.license,
-            attribution: row.attribution,
-            recordId: row.recordId,
-            eventTime: row.eventTime,
-            publishedAt: row.publishedAt,
-          });
-        } catch {
-          throw new TypeError('invalid_manifest_metadata');
-        }
-      }
+      validateOptionalManifestMetadata(row);
     }
     rows.push(row);
   }
