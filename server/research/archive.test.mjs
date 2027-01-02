@@ -147,6 +147,63 @@ test('retry repairs a capture left behind before its manifest append', async () 
   }
 });
 
+test('retry rejects orphaned captures with corrupted payload metadata', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-orphan-metadata-'));
+  try {
+    const capture = createCapture({
+      ...base,
+      payload: { events: [{ id: 'orphan' }] },
+    });
+    const relativePath = path.posix.join(
+      'archive',
+      'noaa-swpc',
+      '2026',
+      '12',
+      `${capture.payloadSha256}.json`,
+    );
+    const filePath = path.join(root, ...relativePath.split('/'));
+    await mkdir(path.dirname(filePath), { recursive: true });
+    for (const field of ['payloadBytes', 'recordCount']) {
+      await writeFile(
+        filePath,
+        JSON.stringify(
+          {
+            ...capture,
+            [field]: capture[field] + 1,
+          },
+          null,
+          2,
+        ) + '\n',
+      );
+
+      await assert.rejects(
+        persistCapture(root, capture),
+        /archive_capture_metadata_mismatch/,
+      );
+    }
+    await writeFile(
+      filePath,
+      JSON.stringify(
+        {
+          ...capture,
+          source: {
+            ...capture.source,
+            sourceUrl: 'https://tampered.example/data',
+          },
+        },
+        null,
+        2,
+      ) + '\n',
+    );
+    await assert.rejects(
+      persistCapture(root, capture),
+      /archive_capture_metadata_mismatch/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('capture payload hashes detect modified archive content', () => {
   const capture = createCapture({ ...base, payload: { events: [{ id: 1 }] } });
   assert.equal(isCapturePayloadHashValid(capture, capture.payloadSha256), true);
@@ -211,6 +268,34 @@ test('capture manifest metadata and canonical payload hash must match', () => {
       ...row,
       recordCount: row.recordCount + 1,
     }),
+    false,
+  );
+  for (const missingField of [
+    'license',
+    'sourceVersion',
+    'attribution',
+    'recordId',
+    'eventTime',
+    'publishedAt',
+    'request',
+  ]) {
+    const incomplete = { ...row };
+    delete incomplete[missingField];
+    assert.equal(
+      isCaptureManifestRowValid(capture, incomplete),
+      true,
+      `optional versioned metadata may omit ${missingField}`,
+    );
+  }
+  assert.equal(
+    isCaptureManifestRowValid(
+      capture,
+      (() => {
+        const incomplete = { ...row };
+        delete incomplete.sourceType;
+        return incomplete;
+      })(),
+    ),
     false,
   );
   assert.equal(
@@ -361,21 +446,117 @@ test('dataset builds from legacy manifest rows without schema metadata', async (
       payload: { events: [{ id: 'legacy-row' }] },
     });
     const { path: relativePath } = await persistCapture(root, capture);
+    const legacyRow = {
+      path: relativePath,
+      sourceId: capture.source.id,
+      retrievedAt: capture.provenance.retrievedAt,
+      payloadSha256: capture.payloadSha256,
+      payloadBytes: capture.payloadBytes,
+      recordCount: capture.recordCount,
+      sourceUrl: capture.source.sourceUrl,
+      sourceVersion: capture.source.sourceVersion,
+      sourceType: capture.provenance.sourceType,
+      license: capture.source.license,
+      attribution: capture.source.attribution,
+      recordId: capture.provenance.recordId,
+      eventTime: capture.provenance.eventTime,
+      publishedAt: capture.provenance.publishedAt,
+      request: capture.request,
+    };
     await writeFile(
       path.join(root, 'manifest.jsonl'),
-      JSON.stringify({
-        path: relativePath,
-        sourceId: capture.source.id,
-        retrievedAt: capture.provenance.retrievedAt,
-        payloadSha256: capture.payloadSha256,
-        payloadBytes: capture.payloadBytes,
-        recordCount: capture.recordCount,
-      }) + '\n',
+      JSON.stringify(legacyRow) + '\n',
     );
 
     const dataset = await buildDataset(root, 'legacy-dataset');
 
     assert.equal(dataset.sampleCount, 1);
+
+    await writeFile(
+      path.join(root, 'manifest.jsonl'),
+      JSON.stringify({
+        ...legacyRow,
+        sourceUrl: 'https://old.example/data',
+        sourceType: 'derived',
+        eventTime: '2026-12-07T18:00:00.000Z',
+      }) + '\n',
+    );
+    await assert.doesNotReject(readManifest(root));
+    await assert.rejects(
+      buildDataset(root, 'legacy-mismatch'),
+      /archive_manifest_capture_mismatch/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('legacy manifest metadata validates without sourceUrl and metadata-free rows remain valid', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-legacy-validation-'));
+  try {
+    const manifestRow = {
+      path: 'archive/noaa-swpc/2026/12/' + 'a'.repeat(64) + '.json',
+      sourceId: 'noaa-swpc',
+      retrievedAt: '2026-12-07T20:00:00.000Z',
+      payloadSha256: 'a'.repeat(64),
+      payloadBytes: 2,
+      recordCount: 1,
+    };
+    await writeFile(
+      path.join(root, 'manifest.jsonl'),
+      JSON.stringify(manifestRow) + '\n',
+    );
+    await assert.doesNotReject(readManifest(root));
+
+    await writeFile(
+      path.join(root, 'manifest.jsonl'),
+      JSON.stringify({ ...manifestRow, recordId: '   ' }) + '\n',
+    );
+    await assert.rejects(readManifest(root), /invalid_manifest_metadata/);
+
+    await writeFile(
+      path.join(root, 'manifest.jsonl'),
+      JSON.stringify({
+        ...manifestRow,
+        sourceVersion: 'v'.repeat(513),
+      }) + '\n',
+    );
+    await assert.rejects(readManifest(root), /invalid_manifest_metadata/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('schema-v1 manifest rows allow absent optional metadata', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-v1-optional-'));
+  try {
+    const row = {
+      path: 'archive/noaa-swpc/2026/12/' + 'a'.repeat(64) + '.json',
+      sourceId: 'noaa-swpc',
+      retrievedAt: '2026-12-07T20:00:00.000Z',
+      payloadSha256: 'a'.repeat(64),
+      payloadBytes: 2,
+      recordCount: 1,
+      schemaVersion: 1,
+      sourceUrl: 'https://example.test/data',
+      sourceType: 'context',
+    };
+    await writeFile(
+      path.join(root, 'manifest.jsonl'),
+      JSON.stringify(row) + '\n',
+    );
+    const [readRow] = await readManifest(root);
+    for (const key of [
+      'sourceVersion',
+      'license',
+      'attribution',
+      'recordId',
+      'eventTime',
+      'publishedAt',
+      'request',
+    ]) {
+      assert.equal(readRow[key], null);
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -471,6 +652,23 @@ test('manifest validation rejects malformed entries and missing capture files', 
       ),
     );
     await assert.rejects(readManifest(root), /invalid_manifest_metadata/);
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(
+        path.join(root, 'manifest.jsonl'),
+        JSON.stringify({
+          path: 'archive/noaa-swpc/2026/12/' + 'a'.repeat(64) + '.json',
+          sourceId: 'noaa-swpc',
+          retrievedAt: '2026-12-07T20:00:00.000Z',
+          payloadSha256: 'a'.repeat(64),
+          payloadBytes: 2,
+          recordCount: 1,
+          schemaVersion: 1,
+          sourceUrl: 'https://example.test/data',
+          sourceType: 'context',
+        }) + '\n',
+      ),
+    );
+    await assert.doesNotReject(readManifest(root));
     await import('node:fs/promises').then(({ writeFile }) =>
       writeFile(
         path.join(root, 'manifest.jsonl'),

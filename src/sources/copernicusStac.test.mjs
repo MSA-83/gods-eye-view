@@ -33,6 +33,10 @@ test('encodes bounded STAC search filters for the same-origin proxy', () => {
     () => createCopernicusStacSource({ endpoint: '//provider.example/path' }),
     /same-origin/,
   );
+  assert.throws(
+    () => createCopernicusStacSource({ endpoint: '/\\attacker.example/path' }),
+    /same-origin/,
+  );
 });
 
 test('searches through the proxy and exposes only normalized proxy payloads', async () => {

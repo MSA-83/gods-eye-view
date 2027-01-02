@@ -61,7 +61,8 @@ export function createCopernicusStacSource({
   if (
     typeof endpoint !== 'string' ||
     !endpoint.startsWith('/') ||
-    endpoint.startsWith('//')
+    endpoint.startsWith('//') ||
+    endpoint.includes('\\')
   )
     throw new TypeError('endpoint must be a same-origin path');
 
