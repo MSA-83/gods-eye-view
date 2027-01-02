@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import {
   buildDataset,
   createCapture,
+  isCapturePayloadHashValid,
+  isCaptureManifestRowValid,
   persistCapture,
   readManifest,
 } from '../server/research/archive.js';
@@ -169,6 +171,10 @@ async function syncCapture(options) {
   const capture = JSON.parse(
     await readFile(path.join(root, ...row.path.split('/')), 'utf8'),
   );
+  if (!isCapturePayloadHashValid(capture, row.payloadSha256))
+    throw new Error('capture_hash_mismatch');
+  if (!isCaptureManifestRowValid(capture, row))
+    throw new Error('capture_manifest_metadata_mismatch');
   const content = JSON.stringify(capture);
   if (Buffer.byteLength(content) > 52 * 1024)
     throw new Error(

@@ -25,7 +25,14 @@ test('encodes bounded STAC search filters for the same-origin proxy', () => {
   );
   assert.throws(() => encodeQuery({ bbox: [1, 2] }), /bbox/);
   assert.throws(() => encodeQuery({ limit: 51 }), /limit/);
-  assert.throws(() => createCopernicusStacSource({ endpoint: 'https://provider.example' }), /same-origin/);
+  assert.throws(
+    () => createCopernicusStacSource({ endpoint: 'https://provider.example' }),
+    /same-origin/,
+  );
+  assert.throws(
+    () => createCopernicusStacSource({ endpoint: '//provider.example/path' }),
+    /same-origin/,
+  );
 });
 
 test('searches through the proxy and exposes only normalized proxy payloads', async () => {
@@ -40,7 +47,10 @@ test('searches through the proxy and exposes only normalized proxy payloads', as
       });
     },
   });
-  const result = await source.search({ collections: ['sentinel-2-l2a'], limit: 1 });
+  const result = await source.search({
+    collections: ['sentinel-2-l2a'],
+    limit: 1,
+  });
   assert.equal(result.items[0].id, 'S2A_TEST_001');
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /^\/api\/copernicus\/stac\?/);
@@ -51,8 +61,12 @@ test('searches through the proxy and exposes only normalized proxy payloads', as
 test('returns status and sanitizes proxy failures', async () => {
   const source = createCopernicusStacSource({
     fetchImpl: async (url) => {
-      if (url.endsWith('/status')) return response({ configured: false, oauth: false });
-      return response({ error: 'upstream_unavailable', detail: 'secret-provider-detail' }, 502);
+      if (url.endsWith('/status'))
+        return response({ configured: false, oauth: false });
+      return response(
+        { error: 'upstream_unavailable', detail: 'secret-provider-detail' },
+        502,
+      );
     },
   });
   assert.deepEqual(await source.status(), { configured: false, oauth: false });

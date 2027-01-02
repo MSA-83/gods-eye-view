@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
   buildDataset,
   buildTrainingSamples,
   createCapture,
+  extractRecords,
+  isCapturePayloadHashValid,
+  isCaptureManifestRowValid,
   persistCapture,
+  redactSecrets,
   readManifest,
 } from './archive.js';
 
@@ -52,6 +56,35 @@ test('capture redacts secret fields, canonicalizes payload and records a SHA-256
   );
 });
 
+test('capture redacts secret keys and truncates oversized arrays', () => {
+  const capture = createCapture({
+    ...base,
+    payload: {
+      token: 'do-not-store',
+      secret: 'do-not-store',
+      signature: 'do-not-store',
+      sig: 'do-not-store',
+      kept: 'visible',
+    },
+  });
+  assert.deepEqual(capture.payload, { kept: 'visible' });
+  const rows = Array.from({ length: 10001 }, () => 1);
+  assert.equal(redactSecrets({ rows }).rows.length, 10000);
+  assert.equal(createCapture({ ...base, payload: rows }).payload.length, 10000);
+});
+
+test('OpenAQ top-level readings become separate training records', () => {
+  const payload = {
+    readings: [
+      { id: 'reading-1', observed_at: '2026-12-07T19:00:00Z', value: 12 },
+      { id: 'reading-2', observed_at: '2026-12-07T20:00:00Z', value: 18 },
+    ],
+  };
+  assert.equal(extractRecords(payload).length, 2);
+  const capture = createCapture({ ...base, payload });
+  assert.equal(buildTrainingSamples([capture]).length, 2);
+});
+
 test('capture rejects non-HTTPS provenance URLs and oversized payloads', () => {
   assert.throws(() =>
     createCapture({ ...base, sourceUrl: 'http://example.test', payload: {} }),
@@ -85,6 +118,108 @@ test('archive writes immutable content once and deduplicates repeat captures', a
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('retry repairs a capture left behind before its manifest append', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-orphan-capture-'));
+  try {
+    const capture = createCapture({
+      ...base,
+      payload: { events: [{ id: 'orphan' }] },
+    });
+    const relativePath = path.join(
+      'archive',
+      'noaa-swpc',
+      '2026',
+      '12',
+      `${capture.payloadSha256}.json`,
+    );
+    const filePath = path.join(root, relativePath);
+    await mkdir(path.dirname(filePath), { recursive: true });
+    await writeFile(filePath, JSON.stringify(capture, null, 2) + '\n');
+
+    const result = await persistCapture(root, capture);
+
+    assert.equal(result.deduplicated, true);
+    assert.equal((await readManifest(root)).length, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('capture payload hashes detect modified archive content', () => {
+  const capture = createCapture({ ...base, payload: { events: [{ id: 1 }] } });
+  assert.equal(isCapturePayloadHashValid(capture, capture.payloadSha256), true);
+  assert.equal(
+    isCapturePayloadHashValid(
+      { ...capture, payload: { events: [{ id: 2 }] } },
+      capture.payloadSha256,
+    ),
+    false,
+  );
+});
+
+test('capture manifest metadata and canonical payload hash must match', () => {
+  const capture = createCapture({
+    ...base,
+    payload: { readings: [{ id: 1, value: 12 }] },
+  });
+  const row = {
+    path: 'archive/noaa-swpc/2026/12/' + capture.payloadSha256 + '.json',
+    sourceId: capture.source.id,
+    sourceUrl: capture.source.sourceUrl,
+    sourceVersion: capture.source.sourceVersion,
+    sourceType: capture.provenance.sourceType,
+    license: capture.source.license,
+    attribution: capture.source.attribution,
+    retrievedAt: capture.provenance.retrievedAt,
+    recordId: capture.provenance.recordId,
+    eventTime: capture.provenance.eventTime,
+    publishedAt: capture.provenance.publishedAt,
+    payloadSha256: capture.payloadSha256,
+    payloadBytes: capture.payloadBytes,
+    recordCount: capture.recordCount,
+    request: capture.request,
+    schemaVersion: capture.schemaVersion,
+  };
+  assert.equal(isCaptureManifestRowValid(capture, row), true);
+  assert.equal(
+    isCaptureManifestRowValid(capture, {
+      path: row.path,
+      sourceId: row.sourceId,
+      retrievedAt: row.retrievedAt,
+      payloadSha256: row.payloadSha256,
+      payloadBytes: row.payloadBytes,
+      recordCount: row.recordCount,
+      sourceUrl: 'https://different.example/data',
+    }),
+    false,
+  );
+  assert.equal(
+    isCaptureManifestRowValid(capture, {
+      path: row.path,
+      sourceId: row.sourceId,
+      retrievedAt: row.retrievedAt,
+      payloadSha256: row.payloadSha256,
+      payloadBytes: row.payloadBytes,
+      recordCount: row.recordCount,
+    }),
+    true,
+  );
+  assert.equal(
+    isCaptureManifestRowValid(capture, {
+      ...row,
+      recordCount: row.recordCount + 1,
+    }),
+    false,
+  );
+  assert.equal(
+    isCapturePayloadHashValid(
+      { ...capture, payload: { readings: [{ id: 1, value: 99 }] } },
+      row.payloadSha256,
+    ),
+    false,
+  );
 });
 
 test('training samples exclude exact geometry and remain explicitly unlabelled', () => {
@@ -218,6 +353,34 @@ test('dataset build verifies archive hashes and emits a reproducible manifest', 
   }
 });
 
+test('dataset builds from legacy manifest rows without schema metadata', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-legacy-manifest-'));
+  try {
+    const capture = createCapture({
+      ...base,
+      payload: { events: [{ id: 'legacy-row' }] },
+    });
+    const { path: relativePath } = await persistCapture(root, capture);
+    await writeFile(
+      path.join(root, 'manifest.jsonl'),
+      JSON.stringify({
+        path: relativePath,
+        sourceId: capture.source.id,
+        retrievedAt: capture.provenance.retrievedAt,
+        payloadSha256: capture.payloadSha256,
+        payloadBytes: capture.payloadBytes,
+        recordCount: capture.recordCount,
+      }) + '\n',
+    );
+
+    const dataset = await buildDataset(root, 'legacy-dataset');
+
+    assert.equal(dataset.sampleCount, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('capture forwards record-level provenance and redacts request metadata', () => {
   const capture = createCapture({
     ...base,
@@ -304,6 +467,21 @@ test('manifest validation rejects malformed entries and missing capture files', 
           schemaVersion: 1,
           sourceUrl: 'http://unsafe.example',
           sourceType: 'context',
+        }) + '\n',
+      ),
+    );
+    await assert.rejects(readManifest(root), /invalid_manifest_metadata/);
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(
+        path.join(root, 'manifest.jsonl'),
+        JSON.stringify({
+          path: 'archive/noaa-swpc/2026/12/' + 'a'.repeat(64) + '.json',
+          sourceId: 'noaa-swpc',
+          retrievedAt: '2026-12-07T20:00:00.000Z',
+          payloadSha256: 'a'.repeat(64),
+          payloadBytes: 2,
+          recordCount: 1,
+          sourceUrl: 'http://unsafe.example',
         }) + '\n',
       ),
     );

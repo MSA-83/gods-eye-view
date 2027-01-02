@@ -77,12 +77,7 @@ function routeFor(hook, options) {
 
 async function call(
   route,
-  {
-    method = 'GET',
-    url = '/',
-    headers = {},
-    remoteAddress = '127.0.0.1',
-  } = {},
+  { method = 'GET', url = '/', headers = {}, remoteAddress = '127.0.0.1' } = {},
 ) {
   const response = {
     statusCode: 200,
@@ -144,8 +139,14 @@ test('normalizes metadata-only STAC features with provenance and bounded next cu
   assert.equal(normalized.nextCursor, 'next:sentinel-2-l2a:S2A_TEST_001');
   assert.deepEqual(normalized.items[0].bbox, [10, 45, 11, 46]);
   assert.equal(normalized.items[0].metadata.cloudCover, 12.5);
-  assert.equal(normalized.items[0].provenance.sourceId, 'copernicus-dataspace-stac');
-  assert.equal(normalized.items[0].provenance.sourceUrl, 'https://stac.dataspace.copernicus.eu/v1/');
+  assert.equal(
+    normalized.items[0].provenance.sourceId,
+    'copernicus-dataspace-stac',
+  );
+  assert.equal(
+    normalized.items[0].provenance.sourceUrl,
+    'https://stac.dataspace.copernicus.eu/v1/',
+  );
   assert.equal(normalized.items[0].assets[0].href.startsWith('https://'), true);
 
   const malformed = normalizeCopernicusSearch(
@@ -162,6 +163,46 @@ test('normalizes metadata-only STAC features with provenance and bounded next cu
   assert.equal(malformed.skippedCount, 2);
 });
 
+test('preserves null and empty Copernicus numeric metadata as unknown', () => {
+  const unknown = normalizeCopernicusSearch(
+    {
+      type: 'FeatureCollection',
+      features: [
+        {
+          ...item,
+          properties: {
+            ...item.properties,
+            'sat:relative_orbit': null,
+            'eo:cloud_cover': '',
+          },
+        },
+      ],
+    },
+    '2026-11-23T12:00:00Z',
+  );
+  assert.equal(unknown.items[0].metadata.relativeOrbit, null);
+  assert.equal(unknown.items[0].metadata.cloudCover, null);
+
+  const zero = normalizeCopernicusSearch(
+    {
+      type: 'FeatureCollection',
+      features: [
+        {
+          ...item,
+          properties: {
+            ...item.properties,
+            'sat:relative_orbit': 0,
+            'eo:cloud_cover': 0,
+          },
+        },
+      ],
+    },
+    '2026-11-23T12:00:00Z',
+  );
+  assert.equal(zero.items[0].metadata.relativeOrbit, 0);
+  assert.equal(zero.items[0].metadata.cloudCover, 0);
+});
+
 for (const hook of ['configureServer', 'configurePreviewServer']) {
   test(`${hook}: status, same-site gate, and method validation are deterministic`, async (t) => {
     const previousId = process.env.COPERNICUS_CLIENT_ID;
@@ -171,11 +212,13 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
     t.after(() => {
       if (previousId === undefined) delete process.env.COPERNICUS_CLIENT_ID;
       else process.env.COPERNICUS_CLIENT_ID = previousId;
-      if (previousSecret === undefined) delete process.env.COPERNICUS_CLIENT_SECRET;
+      if (previousSecret === undefined)
+        delete process.env.COPERNICUS_CLIENT_SECRET;
       else process.env.COPERNICUS_CLIENT_SECRET = previousSecret;
     });
     const route = routeFor(hook, {
-      fetchImpl: async () => assert.fail('status and rejected requests must not query upstream'),
+      fetchImpl: async () =>
+        assert.fail('status and rejected requests must not query upstream'),
     });
     const status = await call(route, { url: '/status' });
     assert.equal(status.statusCode, 200);
@@ -188,7 +231,9 @@ for (const hook of ['configureServer', 'configurePreviewServer']) {
     const method = await call(route, { method: 'POST' });
     assert.equal(method.statusCode, 405);
     assert.equal(method.headers.allow, 'GET');
-    const crossSite = await call(route, { headers: { origin: 'https://foreign.example' } });
+    const crossSite = await call(route, {
+      headers: { origin: 'https://foreign.example' },
+    });
     assert.equal(crossSite.statusCode, 403);
   });
 }
@@ -201,7 +246,8 @@ test('serves bounded search results, forwards only safe metadata filters, and ca
   t.after(() => {
     if (previousId === undefined) delete process.env.COPERNICUS_CLIENT_ID;
     else process.env.COPERNICUS_CLIENT_ID = previousId;
-    if (previousSecret === undefined) delete process.env.COPERNICUS_CLIENT_SECRET;
+    if (previousSecret === undefined)
+      delete process.env.COPERNICUS_CLIENT_SECRET;
     else process.env.COPERNICUS_CLIENT_SECRET = previousSecret;
   });
   let calls = 0;
@@ -217,7 +263,12 @@ test('serves bounded search results, forwards only safe metadata filters, and ca
       assert.deepEqual(body.collections, ['sentinel-2-l2a']);
       assert.equal(body.limit, 1);
       assert.equal(body.fields.include.includes('assets'), true);
-      return jsonResponse({ type: 'FeatureCollection', features: [{ ...item, links: item.links.filter((link) => link.rel !== 'next') }] });
+      return jsonResponse({
+        type: 'FeatureCollection',
+        features: [
+          { ...item, links: item.links.filter((link) => link.rel !== 'next') },
+        ],
+      });
     },
   });
   const first = await call(route, {
@@ -233,7 +284,10 @@ test('serves bounded search results, forwards only safe metadata filters, and ca
   });
   assert.equal(second.statusCode, 200);
   assert.equal(calls, 1);
-  assert.equal(second.json().items[0].provenance.sourceId, 'copernicus-dataspace-stac');
+  assert.equal(
+    second.json().items[0].provenance.sourceId,
+    'copernicus-dataspace-stac',
+  );
 });
 
 test('uses OAuth only server-side and never returns credentials', async (t) => {
@@ -244,14 +298,16 @@ test('uses OAuth only server-side and never returns credentials', async (t) => {
   t.after(() => {
     if (previousId === undefined) delete process.env.COPERNICUS_CLIENT_ID;
     else process.env.COPERNICUS_CLIENT_ID = previousId;
-    if (previousSecret === undefined) delete process.env.COPERNICUS_CLIENT_SECRET;
+    if (previousSecret === undefined)
+      delete process.env.COPERNICUS_CLIENT_SECRET;
     else process.env.COPERNICUS_CLIENT_SECRET = previousSecret;
   });
   const seen = [];
   const route = routeFor('configureServer', {
     fetchImpl: async (url, options) => {
       seen.push({ url, options });
-      if (url === TOKEN_URL) return jsonResponse({ access_token: 'token-fixture', expires_in: 600 });
+      if (url === TOKEN_URL)
+        return jsonResponse({ access_token: 'token-fixture', expires_in: 600 });
       assert.equal(options.headers.Authorization, 'Bearer token-fixture');
       return jsonResponse({ type: 'FeatureCollection', features: [] });
     },
@@ -271,7 +327,8 @@ test('returns stale cached metadata and sanitized upstream errors', async (t) =>
   t.after(() => {
     if (previousId === undefined) delete process.env.COPERNICUS_CLIENT_ID;
     else process.env.COPERNICUS_CLIENT_ID = previousId;
-    if (previousSecret === undefined) delete process.env.COPERNICUS_CLIENT_SECRET;
+    if (previousSecret === undefined)
+      delete process.env.COPERNICUS_CLIENT_SECRET;
     else process.env.COPERNICUS_CLIENT_SECRET = previousSecret;
   });
   let nowMs = Date.parse('2026-11-23T12:00:00Z');
@@ -280,16 +337,24 @@ test('returns stale cached metadata and sanitized upstream errors', async (t) =>
     now: () => nowMs,
     fetchImpl: async () => {
       if (fail) return jsonResponse({ error: 'provider details' }, 503);
-      return jsonResponse({ type: 'FeatureCollection', features: [{ ...item, links: item.links.filter((link) => link.rel !== 'next') }] });
+      return jsonResponse({
+        type: 'FeatureCollection',
+        features: [
+          { ...item, links: item.links.filter((link) => link.rel !== 'next') },
+        ],
+      });
     },
   });
-  assert.equal((await call(route, { remoteAddress: '127.0.0.13' })).statusCode, 200);
+  assert.equal(
+    (await call(route, { remoteAddress: '127.0.0.13' })).statusCode,
+    200,
+  );
   fail = true;
   nowMs += 6 * 60_000;
   const stale = await call(route, { remoteAddress: '127.0.0.13' });
   assert.equal(stale.statusCode, 200);
   assert.equal(stale.json().stale, true);
-  assert.equal(stale.json().warning, 'upstream_unavailable');
+  assert.equal(stale.json().warning, 'copernicus_upstream_unavailable');
 
   const invalid = await call(route, {
     remoteAddress: '127.0.0.13',

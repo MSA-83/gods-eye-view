@@ -64,6 +64,13 @@ function finiteNumber(value, field) {
   return number;
 }
 
+function metadataNumber(value) {
+  if (value == null || (typeof value === 'string' && value.trim() === ''))
+    return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 function parseBbox(value) {
   if (value == null || value === '') return undefined;
   const parts = String(value).split(',');
@@ -292,12 +299,8 @@ function normalizeItem(item, retrievedAt) {
     platform: text(properties.platform, 120),
     constellation: text(properties.constellation, 120),
     orbitState: text(properties['sat:orbit_state'], 32),
-    relativeOrbit: Number.isFinite(Number(properties['sat:relative_orbit']))
-      ? Number(properties['sat:relative_orbit'])
-      : null,
-    cloudCover: Number.isFinite(Number(properties['eo:cloud_cover']))
-      ? Number(properties['eo:cloud_cover'])
-      : null,
+    relativeOrbit: metadataNumber(properties['sat:relative_orbit']),
+    cloudCover: metadataNumber(properties['eo:cloud_cover']),
     instruments: Array.isArray(properties.instruments)
       ? properties.instruments
           .filter((value) => typeof value === 'string')
@@ -523,7 +526,11 @@ export function copernicusStacProxy({
       return entry;
     } catch (error) {
       if (previous && current - previous.fetchedAtMs <= STALE_MAX_MS)
-        return { ...previous, stale: true, error: 'upstream_unavailable' };
+        return {
+          ...previous,
+          stale: true,
+          error: error?.code ?? 'upstream_unavailable',
+        };
       throw error;
     }
   }

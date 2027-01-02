@@ -35,7 +35,7 @@ Start GEV locally, then use an explicit capture command:
 npm run research:archive -- capture --source noaa-swpc
 npm run research:archive -- capture --source ucdp-ged --query "startDate=2025-11-01&endDate=2025-11-30"
 npm run research:archive -- capture --source copernicus-dataspace-stac --query "bbox=5,50,6,53&datetime=2025-01-01T00:00:00Z/2025-01-31T23:59:59Z"
-npm run research:archive -- capture --source openaq --query "view=5,50,6,53&parameter=PM2.5"
+npm run research:archive -- capture --source openaq --query "view=5,50,6,53,5.5,51.5&parameter=PM2.5"
 ```
 
 The base URL defaults to `http://127.0.0.1:4173`. It must be loopback; the CLI does not fetch arbitrary remote URLs. Query parameter names associated with credentials are rejected. Provider keys remain server-side in GEV. An unavailable provider returns an error and does not create an archive record.

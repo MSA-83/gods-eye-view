@@ -67,6 +67,13 @@ function finiteNumber(value, field) {
   return number;
 }
 
+function metadataNumber(value) {
+  if (value == null || (typeof value === 'string' && value.trim() === ''))
+    return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 function parseBbox(value) {
   if (value == null || value === '') return undefined;
   const parts = String(value).split(',');
@@ -297,31 +304,19 @@ function normalizeItem(item, retrievedAt) {
     collectionCategory: text(properties['landsat:collection_category'], 16),
     collectionNumber: text(properties['landsat:collection_number'], 16),
     correction: text(properties['landsat:correction'], 16),
-    cloudCoverLand: Number.isFinite(
-      Number(properties['landsat:cloud_cover_land']),
-    )
-      ? Number(properties['landsat:cloud_cover_land'])
-      : null,
+    cloudCoverLand: metadataNumber(properties['landsat:cloud_cover_land']),
     wrsType: text(properties['landsat:wrs_type'], 8),
     wrsPath: text(properties['landsat:wrs_path'], 8),
     wrsRow: text(properties['landsat:wrs_row'], 8),
-    sunAzimuth: Number.isFinite(Number(properties['view:sun_azimuth']))
-      ? Number(properties['view:sun_azimuth'])
-      : null,
-    sunElevation: Number.isFinite(Number(properties['view:sun_elevation']))
-      ? Number(properties['view:sun_elevation'])
-      : null,
-    offNadir: Number.isFinite(Number(properties['view:off_nadir']))
-      ? Number(properties['view:off_nadir'])
-      : null,
+    sunAzimuth: metadataNumber(properties['view:sun_azimuth']),
+    sunElevation: metadataNumber(properties['view:sun_elevation']),
+    offNadir: metadataNumber(properties['view:off_nadir']),
     instruments: Array.isArray(properties.instruments)
       ? properties.instruments
           .filter((value) => typeof value === 'string')
           .slice(0, 8)
       : [],
-    epsg: Number.isFinite(Number(properties['proj:epsg']))
-      ? Number(properties['proj:epsg'])
-      : null,
+    epsg: metadataNumber(properties['proj:epsg']),
     created: text(properties.created, 64),
     updated: text(properties.updated, 64),
   };
@@ -359,7 +354,7 @@ function nextCursor(payload) {
     const url = new URL(next.href);
     if (
       url.origin !== new URL(STAC_ROOT).origin ||
-      url.pathname !== '/stac-server/search'
+      url.pathname.replace(/\/+$/, '') !== '/stac-server/search'
     )
       return null;
     const token = url.searchParams.get('next');
