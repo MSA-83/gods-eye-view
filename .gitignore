@@ -30,3 +30,5 @@ changelog.d/.assembling/
 
 # Fork-only package boundary additions (npm run check:boundaries -- --local).
 scripts/package-boundaries.local.json
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
