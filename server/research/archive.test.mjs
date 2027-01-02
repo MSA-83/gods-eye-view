@@ -56,7 +56,7 @@ test('capture redacts secret fields, canonicalizes payload and records a SHA-256
   );
 });
 
-test('capture rejects common secret-key names and oversized arrays', () => {
+test('capture redacts secret keys and truncates oversized arrays', () => {
   const capture = createCapture({
     ...base,
     payload: {
@@ -68,10 +68,9 @@ test('capture rejects common secret-key names and oversized arrays', () => {
     },
   });
   assert.deepEqual(capture.payload, { kept: 'visible' });
-  assert.throws(
-    () => redactSecrets({ rows: Array.from({ length: 10001 }, () => 1) }),
-    /capture_array_too_large/,
-  );
+  const rows = Array.from({ length: 10001 }, () => 1);
+  assert.equal(redactSecrets({ rows }).rows.length, 10000);
+  assert.equal(createCapture({ ...base, payload: rows }).payload.length, 10000);
 });
 
 test('OpenAQ top-level readings become separate training records', () => {
@@ -326,6 +325,34 @@ test('dataset build verifies archive hashes and emits a reproducible manifest', 
       .trim()
       .split('\n');
     assert.equal(lines.length, 24);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('dataset builds from legacy manifest rows without schema metadata', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gev-legacy-manifest-'));
+  try {
+    const capture = createCapture({
+      ...base,
+      payload: { events: [{ id: 'legacy-row' }] },
+    });
+    const { path: relativePath } = await persistCapture(root, capture);
+    await writeFile(
+      path.join(root, 'manifest.jsonl'),
+      JSON.stringify({
+        path: relativePath,
+        sourceId: capture.source.id,
+        retrievedAt: capture.provenance.retrievedAt,
+        payloadSha256: capture.payloadSha256,
+        payloadBytes: capture.payloadBytes,
+        recordCount: capture.recordCount,
+      }) + '\n',
+    );
+
+    const dataset = await buildDataset(root, 'legacy-dataset');
+
+    assert.equal(dataset.sampleCount, 1);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -43,22 +43,27 @@ export function isCapturePayloadHashValid(capture, expectedHash) {
 }
 
 export function isCaptureManifestRowValid(capture, row) {
+  if (
+    capture?.schemaVersion !== ARCHIVE_SCHEMA_VERSION ||
+    capture.source?.id !== row?.sourceId ||
+    capture.provenance?.retrievedAt !== row?.retrievedAt ||
+    capture.payloadSha256 !== row?.payloadSha256 ||
+    capture.payloadBytes !== row?.payloadBytes ||
+    capture.recordCount !== row?.recordCount
+  ) {
+    return false;
+  }
+  if (row?.schemaVersion == null) return true;
   return (
-    capture?.schemaVersion === ARCHIVE_SCHEMA_VERSION &&
-    row?.schemaVersion === ARCHIVE_SCHEMA_VERSION &&
-    capture.source?.id === row.sourceId &&
+    row.schemaVersion === ARCHIVE_SCHEMA_VERSION &&
     capture.source?.sourceUrl === row.sourceUrl &&
     (capture.source?.sourceVersion || null) === (row.sourceVersion || null) &&
     capture.provenance?.sourceType === row.sourceType &&
     (capture.source?.license || null) === (row.license || null) &&
     (capture.source?.attribution || null) === (row.attribution || null) &&
-    capture.provenance?.retrievedAt === row.retrievedAt &&
     (capture.provenance?.recordId || null) === (row.recordId || null) &&
     (capture.provenance?.eventTime || null) === (row.eventTime || null) &&
     (capture.provenance?.publishedAt || null) === (row.publishedAt || null) &&
-    capture.payloadSha256 === row.payloadSha256 &&
-    capture.payloadBytes === row.payloadBytes &&
-    capture.recordCount === row.recordCount &&
     canonicalJson(capture.request) === canonicalJson(row.request)
   );
 }
@@ -76,8 +81,7 @@ function redactText(value) {
 export function redactSecrets(value, depth = 0) {
   if (depth > 12) return '[depth-limit]';
   if (Array.isArray(value)) {
-    if (value.length > 10000) throw new RangeError('capture_array_too_large');
-    return value.map((item) => redactSecrets(item, depth + 1));
+    return value.slice(0, 10000).map((item) => redactSecrets(item, depth + 1));
   }
   if (typeof value === 'string') return redactText(value);
   if (!value || typeof value !== 'object') return value;
